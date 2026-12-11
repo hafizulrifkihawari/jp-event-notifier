@@ -105,7 +105,10 @@ export async function processBatch(
         access_ja: detail.accessJa,
         price_ja: detail.priceJa,
       };
-      const t = await translateEvent(env.AI, env.AI_MODEL, merged, detail.descriptionJa);
+      // The small model sometimes gives no usable reply. A retry uses the larger
+      // model, with the same number of calls.
+      const model = row.enrich_attempts > 0 ? env.TITLE_MODEL : env.AI_MODEL;
+      const t = await translateEvent(env.AI, model, merged, detail.descriptionJa);
       if (!t) throw new Error("no usable translation");
       await saveTranslation(env.DB, row.event_id, t, stamp);
       result.translated++;
@@ -116,7 +119,7 @@ export async function processBatch(
       if (detail.descriptionJa && !row.description_en) {
         let en: string | null = null;
         try {
-          en = await translateDescription(env.AI, env.AI_MODEL, detail.descriptionJa);
+          en = await translateDescription(env.AI, model, detail.descriptionJa);
         } catch (e) {
           console.error(`event ${row.event_id} description: ${(e as Error).message}`);
         }
@@ -124,6 +127,7 @@ export async function processBatch(
           await saveDescription(env.DB, row.event_id, en);
           result.described++;
         } else {
+          console.error(`event ${row.event_id} description: no usable translation`);
           await markEnrichFailed(env.DB, row.event_id);
         }
       }
