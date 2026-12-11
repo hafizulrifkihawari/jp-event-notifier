@@ -2,6 +2,10 @@ name = "kyoto-event-notifier"
 main = "src/index.ts"
 compatibility_date = "2025-12-01"
 
+# Static files (fonts) in ./public. A request for one of them does not run the Worker.
+[assets]
+directory = "./public"
+
 # Times are UTC. JST = UTC + 9.
 [triggers]
 crons = [
