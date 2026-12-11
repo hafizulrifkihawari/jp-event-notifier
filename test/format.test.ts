@@ -4,7 +4,7 @@ import { leaksExample, parseTitles, parseTranslation } from "../src/enrich";
 import { discordPayloads } from "../src/notify/discord";
 import { chunk, toLine } from "../src/notify/format";
 import { photoCaption, telegramMessages } from "../src/notify/telegram";
-import { addDays, todayJst } from "../src/util/date";
+import { addDays, nearestFirst, todayJst } from "../src/util/date";
 import { applyFilters, matchesPrefs } from "../src/filters";
 import { renderEvent, renderHome } from "../src/web/render";
 
@@ -139,8 +139,7 @@ describe("parseTitles", () => {
 
 describe("render", () => {
   it("shows a lazy thumbnail and the English title first", () => {
-    const page = renderHome([row()], [], { area: null, category: null, freeOnly: false },
-      "2026-12-12", 14, null);
+    const page = renderHome([row()], [], "2026-12-12", 14, null);
     expect(page).toContain('class="thumb" src="https://ja.kyoto.travel/resource/event/12541-1.jpg"');
     expect(page).toContain('loading="lazy"');
     expect(page).toContain('referrerpolicy="no-referrer"');
@@ -172,5 +171,17 @@ describe("dates", () => {
   it("uses Japan time", () => {
     expect(todayJst(new Date("2026-12-11T15:30:00Z"))).toBe("2026-12-12");
     expect(addDays("2026-12-31", 1)).toBe("2027-01-01");
+  });
+
+  it("puts the nearest start date first, then the nearest end date", () => {
+    const rows = [
+      row({ event_id: 1, start_date: "2026-10-01", end_date: "2027-03-01" }),
+      row({ event_id: 2, start_date: "2026-12-10", end_date: "2027-03-01" }),
+      row({ event_id: 3, start_date: "2026-12-10", end_date: "2026-12-14" }),
+      row({ event_id: 4, start_date: "2026-12-13", end_date: null }),
+      row({ event_id: 5, start_date: null, end_date: null }),
+    ];
+    const ids = nearestFirst(rows, "2026-12-12").map((r) => r.event_id);
+    expect(ids).toEqual([4, 3, 2, 1, 5]);
   });
 });

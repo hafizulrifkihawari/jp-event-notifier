@@ -21,3 +21,31 @@ export function formatRange(start: string | null, end: string | null): string {
   if (!end || end === start) return start;
   return `${start} → ${end}`;
 }
+
+function dayNumber(iso: string | null): number | null {
+  if (!iso) return null;
+  const t = Date.parse(`${iso}T00:00:00Z`);
+  return Number.isNaN(t) ? null : t / 86_400_000;
+}
+
+interface Dated {
+  event_id: number;
+  start_date: string | null;
+  end_date: string | null;
+}
+
+// Start date nearest to today first, then end date nearest to today.
+// A missing end date counts as a one-day event. A missing start date goes last.
+export function nearestFirst<T extends Dated>(rows: T[], today: string): T[] {
+  const base = dayNumber(today) ?? 0;
+  const gap = (iso: string | null) => {
+    const n = dayNumber(iso);
+    return n === null ? Number.MAX_SAFE_INTEGER : Math.abs(n - base);
+  };
+  return [...rows].sort(
+    (a, b) =>
+      gap(a.start_date) - gap(b.start_date) ||
+      gap(a.end_date ?? a.start_date) - gap(b.end_date ?? b.start_date) ||
+      a.event_id - b.event_id,
+  );
+}

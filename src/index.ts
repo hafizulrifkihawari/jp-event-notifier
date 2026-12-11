@@ -5,7 +5,7 @@ import { eventsBetween, eventsStarting, getEvent, getMeta } from "./db";
 import { isMondayJst, notifyNew, weeklyDigest } from "./notify";
 import { sendDiscord } from "./notify/discord";
 import { processBatch, syncList, translateMissingTitles } from "./sync";
-import { addDays, todayJst } from "./util/date";
+import { addDays, nearestFirst, todayJst } from "./util/date";
 import { applyFilters, type Filters } from "./filters";
 import { handleTelegram } from "./telegram/bot";
 import { renderEvent, renderHome } from "./web/render";
@@ -30,6 +30,8 @@ const json = (data: unknown, status = 200) =>
     headers: { "content-type": "application/json; charset=utf-8" },
   });
 
+const NO_FILTERS: Filters = { area: null, category: null, freeOnly: false };
+
 function filtersFrom(url: URL): Filters {
   return {
     area: url.searchParams.get("area") || null,
@@ -41,11 +43,11 @@ function filtersFrom(url: URL): Filters {
 async function homeData(env: Env, f: Filters) {
   const today = todayJst();
   const onNow = await eventsBetween(env.DB, today, today);
-  const now = withImages(env, applyFilters(onNow, f));
+  const now = withImages(env, nearestFirst(applyFilters(onNow, f), today));
   const soonFrom = addDays(today, 1);
   const soonTo = addDays(today, SOON_DAYS);
   const starting = await eventsStarting(env.DB, soonFrom, soonTo);
-  const soon = withImages(env, applyFilters(starting, f));
+  const soon = withImages(env, nearestFirst(applyFilters(starting, f), today));
   return { today, now, soon };
 }
 
@@ -114,11 +116,14 @@ export default {
     const viewer = user ? { username: user.username } : null;
 
     if (path === "/" || path === "/api/events.json") {
-      const f = filtersFrom(url);
+      // The home page always lists every event. Its filter panel dims the
+      // events that do not match, in the browser.
+      const api = path === "/api/events.json";
+      const f = api ? filtersFrom(url) : NO_FILTERS;
       const { today, now, soon } = await homeData(env, f);
-      if (path === "/api/events.json") return json({ today, now, soon });
+      if (api) return json({ today, now, soon });
       const lastSync = await getMeta(env.DB, "last_list_sync");
-      return html(renderHome(now, soon, f, today, SOON_DAYS, lastSync, viewer));
+      return html(renderHome(now, soon, today, SOON_DAYS, lastSync, viewer));
     }
 
     const m = /^\/event\/(\d+)$/.exec(path);
