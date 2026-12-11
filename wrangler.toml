@@ -32,7 +32,7 @@ AI_MODEL = "@cf/meta/llama-3.1-8b-instruct-fast"
 TITLE_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
 # Days ahead that "coming soon" and the list sync cover.
 LOOKAHEAD_DAYS = "30"
-# Free plan: 50 subrequests per run. Each event uses 1 fetch and 1 AI call.
+# Free plan: 50 subrequests per run. Each event uses 1 fetch and 2 AI calls.
 BATCH_SIZE = "15"
 # Event images are linked from ja.kyoto.travel, not copied. "false" hides them.
 SHOW_IMAGES = "true"

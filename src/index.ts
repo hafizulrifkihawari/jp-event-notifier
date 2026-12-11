@@ -11,9 +11,12 @@ import { handleTelegram } from "./telegram/bot";
 import { renderEvent, renderHome } from "./web/render";
 
 const SOON_DAYS = 14;
-// Free plan: 50 subrequests per run. The hourly run uses up to 3 here and
-// 2 for each event in the batch (BATCH_SIZE = 15).
+// Free plan: 50 subrequests per run. Each event in a batch uses 3: the detail
+// page, the field translation and the description translation. The hourly run
+// uses up to 3 for titles and 45 for a batch of 15 (BATCH_SIZE).
 const TITLE_CALLS_PER_RUN = 3;
+// The daily sync uses up to 11 fetches, so its batch is smaller.
+const BATCH_AFTER_SYNC = 12;
 
 const html = (body: string, status = 200) =>
   new Response(body, {
@@ -146,7 +149,8 @@ export default {
           console.error(msg);
           if (env.DISCORD_WEBHOOK_URL) await sendDiscord(env.DISCORD_WEBHOOK_URL, msg);
         }
-        console.log("batch", JSON.stringify(await processBatch(env)));
+        const batch = await processBatch(env, new Date(), BATCH_AFTER_SYNC);
+        console.log("batch", JSON.stringify(batch));
         break;
       }
       case "30 * * * *":

@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 import type { EventRow } from "../src/db";
-import { leaksExample, parseTitles, parseTranslation } from "../src/enrich";
+import { cleanDescription, leaksExample, parseTitles, parseTranslation } from "../src/enrich";
 import { discordPayloads } from "../src/notify/discord";
 import { chunk, toLine } from "../src/notify/format";
 import { photoCaption, telegramMessages } from "../src/notify/telegram";
 import { addDays, nearestFirst, todayJst } from "../src/util/date";
 import { applyFilters, matchesPrefs } from "../src/filters";
-import { renderEvent, renderHome } from "../src/web/render";
+import { blurb, excerpt, renderEvent, renderHome, story } from "../src/web/render";
 
 function row(over: Partial<EventRow> = {}): EventRow {
   return {
@@ -34,6 +34,8 @@ function row(over: Partial<EventRow> = {}): EventRow {
     phone: "075-771-4334",
     source_url_en: null,
     summary_en: "A display of modern Kyoto lacquerware.",
+    description_ja: null,
+    description_en: null,
     image_url: "https://ja.kyoto.travel/resource/event/12541-1.jpg",
     list_hash: null,
     detail_fetched_at: null,
@@ -161,6 +163,18 @@ describe("render", () => {
     expect(applyFilters(rows, freeOnly)).toHaveLength(1);
   });
 
+  it("treats the source site's no-image picture as no picture", () => {
+    const noImage = "https://ja.kyoto.travel/img/common/noimage_170x170.png";
+    const page = renderHome([row({ image_url: noImage })], [], "2026-12-12", 14, null);
+    expect(page).not.toContain("noimage");
+  });
+
+  it("describes an event without a summary from its list data", () => {
+    const text = blurb(row({ summary_en: null, hours_en: null, hours_ja: null }));
+    expect(text).toContain("in Philosopher's Path / Okazaki, from 15 Jan. 2027 to 14 Mar. 2027.");
+    expect(text).toContain("Venue: Kyoto City KYOCERA Museum of Art.");
+  });
+
   it("drops a non-http official link", () => {
     const page = renderEvent(row({ official_url: "javascript:alert(1)" }));
     expect(page).not.toContain("javascript:");
@@ -183,5 +197,49 @@ describe("dates", () => {
     ];
     const ids = nearestFirst(rows, "2026-12-12").map((r) => r.event_id);
     expect(ids).toEqual([4, 3, 2, 1, 5]);
+  });
+});
+
+describe("full description", () => {
+  it("cleans a model reply", () => {
+    expect(cleanDescription("Here is the translation:\n\n\"Line one.\nLine two.\"")).toBe(
+      "Line one.\nLine two.",
+    );
+    expect(cleanDescription("```\nText.\n```")).toBe("Text.");
+    expect(cleanDescription("")).toBeNull();
+    expect(cleanDescription("ピーターラビットのおはなしをしょうかいします")).toBeNull();
+  });
+
+  it("shows the English story first, with the Japanese text behind a toggle", () => {
+    const html = story(row({ description_en: "First <part>.\nSecond part.", description_ja: "説明" }));
+    expect(html).toContain('<div class="story" lang="en"><p>First &lt;part&gt;.<br>Second part.</p>');
+    expect(html).toContain('<div class="story" lang="ja" hidden><p>説明</p></div>');
+    expect(html).toContain("data-story-toggle");
+    expect(html).toContain("(MT)");
+    expect(story(row({ description_en: "One.\n\nTwo." }))).toContain("<p>One.</p><p>Two.</p>");
+  });
+
+  it("has no toggle without the Japanese text", () => {
+    const html = story(row({ description_en: "Only English." }));
+    expect(html).not.toContain("data-story-toggle");
+    expect(html).not.toContain('lang="ja"');
+  });
+
+  it("shows the Japanese story until the translation is ready", () => {
+    const html = story(row({ description_ja: "冬の工芸品を紹介します。" }));
+    expect(html).toContain("not ready yet");
+    expect(html).toContain('<div class="story" lang="ja"><p>冬の工芸品を紹介します。</p></div>');
+    expect(story(row())).toBe("");
+  });
+
+  it("puts the story on the event page", () => {
+    const html = renderEvent(row({ description_en: "Lacquer boxes from the Edo period." }), null);
+    expect(html).toContain("Lacquer boxes from the Edo period.");
+  });
+
+  it("cuts an excerpt at a word end", () => {
+    expect(excerpt("alpha beta gamma delta", 15)).toBe("alpha beta…");
+    expect(excerpt("short", 12)).toBe("short");
+    expect(excerpt(null, 12)).toBeNull();
   });
 });

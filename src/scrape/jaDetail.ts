@@ -11,7 +11,6 @@ export interface Detail {
   officialUrl: string | null;
   priceJa: string | null;
   phone: string | null;
-  // Used only as input for the English summary. It is not stored.
   descriptionJa: string | null;
 }
 
@@ -58,6 +57,7 @@ export function parseDetail(html: string): Detail {
   const contactRows = contact ? tableRows(contact) : new Map<string, string>();
 
   const body = /<div class="newsBody__content">([\s\S]*?)<!-- \/newsBody__content -->/.exec(html);
+  const description = textOrNull(body?.[1]);
 
   return {
     titleJa: textOrNull(title?.[1]),
@@ -69,7 +69,8 @@ export function parseDetail(html: string): Detail {
     officialUrl: hrefMatch ? decodeEntities(hrefMatch[1]) : null,
     priceJa: textOrNull(priceMain?.[1]),
     phone: textOrNull(contactRows.get("TEL")),
-    descriptionJa: textOrNull(body?.[1]),
+    // The source encodes some entities twice ("&amp;trade;").
+    descriptionJa: description && decodeEntities(description),
   };
 }
 

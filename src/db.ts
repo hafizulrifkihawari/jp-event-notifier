@@ -29,6 +29,8 @@ export interface EventRow {
   phone: string | null;
   source_url_en: string | null;
   summary_en: string | null;
+  description_ja: string | null;
+  description_en: string | null;
   image_url: string | null;
   list_hash: string | null;
   detail_fetched_at: string | null;
@@ -144,7 +146,9 @@ export async function saveDetail(
     .prepare(
       `UPDATE events SET
          hours_ja = ?2, closed_ja = ?3, venue_ja = ?4, access_ja = ?5, price_ja = ?6,
-         is_free = ?7, official_url = ?8, phone = ?9, detail_fetched_at = ?10
+         is_free = ?7, official_url = ?8, phone = ?9, detail_fetched_at = ?10,
+         description_ja = ?11,
+         description_en = CASE WHEN description_ja IS ?11 THEN description_en ELSE NULL END
        WHERE event_id = ?1`,
     )
     .bind(
@@ -158,6 +162,7 @@ export async function saveDetail(
       d.officialUrl,
       d.phone,
       now,
+      d.descriptionJa,
     )
     .run();
 }
@@ -180,6 +185,17 @@ export async function saveTranslation(
        WHERE event_id = ?1`,
     )
     .bind(eventId, t.title, t.venue, t.hours, t.closed, t.access, t.price, t.summary, now)
+    .run();
+}
+
+export async function saveDescription(
+  db: D1Database,
+  eventId: number,
+  descriptionEn: string,
+): Promise<void> {
+  await db
+    .prepare("UPDATE events SET description_en = ?2 WHERE event_id = ?1")
+    .bind(eventId, descriptionEn)
     .run();
 }
 

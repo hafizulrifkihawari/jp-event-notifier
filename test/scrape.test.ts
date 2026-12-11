@@ -1,3 +1,4 @@
+import { decodeEntities } from "../src/util/html";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { isFree, parseDetail } from "../src/scrape/jaDetail";
@@ -85,5 +86,13 @@ describe("parseEnApi", () => {
         url: "https://kyoto.travel/en/event/2498/",
       },
     ]);
+  });
+});
+
+describe("decodeEntities", () => {
+  it("decodes typographic entities", () => {
+    expect(decodeEntities("&ldquo;Zen&rdquo;&hellip; &yen;500 Peter Rabbit&trade;")).toBe(
+      "“Zen”… ¥500 Peter Rabbit™",
+    );
   });
 });

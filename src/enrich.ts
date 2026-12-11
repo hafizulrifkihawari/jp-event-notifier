@@ -86,6 +86,46 @@ export async function translateEvent(
   return parseTranslation(out?.response);
 }
 
+const DESCRIPTION_INPUT_CHARS = 4000;
+
+const DESCRIPTION_PROMPT = `You translate the description of a Kyoto event from Japanese
+to natural English for a visitor.
+Rules:
+- Translate the whole text. Do not shorten it, summarize it or add to it.
+- Keep every date, time, price, name, condition and note.
+- Romanize place and personal names from their own Japanese reading. Use the common
+  English name of a place when one exists. If you are not sure of a reading, keep the
+  Japanese name.
+- Keep the paragraph breaks. Write yen as "¥520".
+- Reply with the English text only: no title, no preface, no notes.`;
+
+// Models sometimes start with a preface or wrap the text in quotes or fences.
+export function cleanDescription(raw: unknown): string | null {
+  if (typeof raw !== "string") return null;
+  let t = raw.trim().replace(/^```[a-z]*\n?|```$/g, "").trim();
+  t = t.replace(/^(here is|here's|sure|translation)[^\n]*:\s*\n+/i, "").trim();
+  if (t.length > 1 && t.startsWith('"') && t.endsWith('"')) t = t.slice(1, -1).trim();
+  t = t.replace(/\n{3,}/g, "\n\n");
+  if (t === "" || /[\u3040-\u30ff]{12,}/.test(t)) return null;
+  return t;
+}
+
+export async function translateDescription(
+  ai: Ai,
+  model: string,
+  descriptionJa: string,
+): Promise<string | null> {
+  const out = (await ai.run(model as Parameters<Ai["run"]>[0], {
+    messages: [
+      { role: "system", content: DESCRIPTION_PROMPT },
+      { role: "user", content: descriptionJa.slice(0, DESCRIPTION_INPUT_CHARS) },
+    ],
+    max_tokens: 1800,
+    temperature: 0.2,
+  })) as { response?: unknown };
+  return cleanDescription(out?.response);
+}
+
 export const TITLES_PER_CALL = 40;
 
 const TITLES_PROMPT = `You translate Kyoto event titles from Japanese to natural English.

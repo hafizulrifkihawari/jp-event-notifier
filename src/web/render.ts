@@ -128,27 +128,25 @@ button:hover { background: var(--accent); }
   flex: 1 1 0; min-height: 0; color: inherit; text-decoration: none; text-align: center;
   padding: 10px 4px; -webkit-user-drag: none;
   transition: background .25s, filter .35s, opacity .35s; }
-.rubric.lead { flex-grow: 2.3; }
-.rubric.lead:not(:has(.plate)) { flex-grow: 1.2; }
-.col:only-child .rubric.lead { flex-grow: 1.5; }
 .rubric:hover { background: #fff4d838; }
 .rubric:focus-visible { outline: 2px dashed var(--ink); outline-offset: -4px; }
 .rubric.dim { filter: blur(2.5px) grayscale(1); opacity: .3; pointer-events: none; }
 .r-in { display: flex; flex-direction: column; gap: 6px; height: 100%; }
-.plate { position: relative; flex: none; height: 42cqh; margin: 0; border: 1px solid var(--ink);
+.plate { position: relative; flex: none; height: 36cqh; margin: 0; border: 1px solid var(--ink);
   padding: 2px; }
+/* A faint print grain over the photo. The photo keeps its colour. */
 .plate::after { content: ""; position: absolute; inset: 2px; pointer-events: none;
-  background-image: radial-gradient(#2a1c0e66 .6px, transparent 1.1px); background-size: 3px 3px;
-  mix-blend-mode: multiply; opacity: .45; }
-.thumb { display: block; width: 100%; height: 100%; object-fit: cover; mix-blend-mode: multiply;
-  filter: grayscale(1) sepia(.55) contrast(1.45) brightness(1.06); transition: filter .4s; }
-.rubric:hover .thumb, .rubric:focus-visible .thumb { filter: sepia(.35) contrast(1.1); }
+  background-image: radial-gradient(#2a1c0e40 .5px, transparent 1px); background-size: 3px 3px;
+  opacity: .25; }
+.thumb { display: block; width: 100%; height: 100%; object-fit: cover;
+  filter: sepia(.18) saturate(.92) contrast(1.03); transition: filter .4s; }
+.rubric:hover .thumb, .rubric:focus-visible .thumb { filter: none; }
 .r-text { flex: 1; min-height: 0; overflow: hidden;
   -webkit-mask-image: linear-gradient(#000 calc(100% - 20px), transparent);
   mask-image: linear-gradient(#000 calc(100% - 20px), transparent); }
 .kicker { font: 700 .58rem/1.3 var(--serif); letter-spacing: .2em; text-transform: uppercase;
   color: var(--ink-soft); margin-bottom: 3px; }
-.headline { font: 900 clamp(1rem, 9cqw, 1.75rem)/1.02 var(--display); text-transform: uppercase;
+.headline { font: 800 clamp(.9rem, 5.2cqw, 1.2rem)/1.1 var(--display); text-transform: uppercase;
   margin: 0 0 4px; letter-spacing: .005em; }
 .deck { color: var(--ink-soft); font-size: .8rem; margin: 0 0 5px; font-style: italic; }
 .rubric .deck { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -157,21 +155,27 @@ button:hover { background: var(--accent); }
   padding: 3px 0; margin: 4px 0 6px; }
 .byline b { font-weight: 700; }
 .lede { margin: 0; text-align: justify; hyphens: auto; }
-.rubric .lede { font-size: .8rem; line-height: 1.38; }
-.rubric .lede::first-letter { font: 400 2.7em/.8 var(--fat); float: left; margin: 2px 4px 0 0; }
-.rubric.lead .headline { font: 400 clamp(1.6rem, 8.5cqw, 3.6rem)/1 var(--fat); }
+.rubric .lede { font-size: .82rem; line-height: 1.4; }
+.rubric .lede:not(.auto)::first-letter { font: 400 2.7em/.8 var(--fat); float: left;
+  margin: 2px 4px 0 0; }
+.rubric .lede.auto { font-style: italic; text-align: center; }
+.headline { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical;
+  overflow: hidden; }
+.rubric.lead .headline { font: 400 clamp(1.25rem, 4.6cqw, 2.1rem)/1.05 var(--fat); }
 .rubric.lead .deck { white-space: normal; display: inline-block; max-width: 100%;
   border: 1px solid var(--rule); padding: 3px 12px; font: 700 italic .9rem var(--serif); }
-.rubric.lead .plate { height: 50cqh; }
+.rubric.lead .plate { height: 44cqh; }
+.rubric.lead .lede { font-size: .9rem; }
 .gone { display: none; }
 .mt { font-size: .66rem; color: var(--muted); font-style: normal; letter-spacing: .04em;
   font-family: var(--serif); }
-@container (min-width: 440px) { .rubric .lede { columns: 2; column-gap: 16px;
+@container (min-width: 440px) { .rubric .lede.long { columns: 2; column-gap: 16px;
   column-rule: 1px solid var(--hair); } }
 @container (min-aspect-ratio: 8 / 5) and (min-height: 100px) {
   .r-in { flex-direction: row; gap: 12px; }
-  .plate { height: auto; width: 40cqw; }
-  .rubric:not(.lead) .lede { columns: 1; }
+  .rubric .r-in > figure.plate { height: auto; width: 40cqw; }
+  .rubric.lead .r-in > figure.plate { width: 48cqw; }
+  .rubric:not(.lead) .lede.long { columns: 1; }
 }
 @container (max-height: 200px) and (max-aspect-ratio: 8 / 5) { .plate { display: none; } }
 
@@ -207,7 +211,7 @@ html.js body.home > main > footer { display: none; }
 html.js body.home nav { border-bottom: 0; color: #ead9b5; padding: 2px 4px 8px; }
 html.js body.home nav a { color: #ead9b5; }
 .js .paper { display: flex; flex-direction: column; flex: 1; min-height: 0; }
-.stack { position: relative; flex: 1; min-height: 0; perspective: 4200px;
+.stack { position: relative; flex: 1; min-height: 0; perspective: 2200px;
   touch-action: pan-y pinch-zoom; }
 .page-leaf { position: absolute; inset: 0; transform-style: preserve-3d;
   transform-origin: left center; visibility: hidden; }
@@ -223,26 +227,22 @@ html.js body.home nav a { color: #ead9b5; }
 .sheet { display: flex; flex-direction: column; overflow: hidden;
   padding: clamp(8px, 1.4vw, 20px) clamp(10px, 1.8vw, 26px) 6px;
   background: var(--paper-tex); box-shadow: var(--aged), 0 10px 30px #0008; }
-/* Fold creases: a darker valley with a lit edge, across and down the middle */
+/* Slightly darker paper at the side edges */
 .sheet::after { content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 4;
   mix-blend-mode: multiply;
-  background:
-    linear-gradient(90deg, transparent calc(50% - 60px), #5a3a1a14 calc(50% - 3px),
-      #4a2e1240 50%, transparent calc(50% + 2px)),
-    linear-gradient(180deg, transparent calc(50% - 40px), #5a3a1a12 calc(50% - 2px),
-      #4a2e1236 50%, transparent calc(50% + 2px)),
-    linear-gradient(90deg, #5a3a1a12, transparent 12%, transparent 88%, #5a3a1a14); }
-.sheet::before { content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 4;
-  mix-blend-mode: screen;
-  background:
-    linear-gradient(90deg, transparent calc(50% + 1px), #fff3d855 calc(50% + 2px),
-      transparent calc(50% + 30px)),
-    linear-gradient(180deg, transparent calc(50% + 1px), #fff3d84a calc(50% + 2px),
-      transparent calc(50% + 22px)); }
+  background: linear-gradient(90deg, #5a3a1a12, transparent 12%, transparent 88%, #5a3a1a14); }
 .turn-shade { position: absolute; inset: 0; z-index: 5; pointer-events: none;
   background: linear-gradient(90deg, #1a0f0599, #1a0f0533 45%, transparent 80%); }
-.turn-gloss { position: absolute; inset: 0; z-index: 5; pointer-events: none;
-  background: linear-gradient(270deg, #00000055, transparent 40%, #fff6e033 75%, transparent); }
+/* The curling page: nested strips, each one hinged on the right edge of the one before */
+.curl { position: absolute; inset: 0; z-index: 3; transform-style: preserve-3d;
+  pointer-events: none; }
+.strip { position: absolute; top: 0; height: 100%; transform-style: preserve-3d;
+  transform-origin: left center; }
+.strip-face { position: absolute; top: 0; left: -1px; bottom: 0; width: calc(100% + 2px);
+  overflow: hidden; backface-visibility: hidden; }
+.strip-face > .sheet { position: absolute; top: 0; box-shadow: var(--aged); }
+.strip-back { transform: rotateY(180deg); background: var(--paper-tex); }
+.strip-lit { position: absolute; inset: 0; z-index: 6; }
 .sheet-head { display: flex; justify-content: space-between; gap: 10px; align-items: baseline;
   font: 700 .62rem/1.3 var(--serif); letter-spacing: .14em; text-transform: uppercase;
   border-bottom: 3px double var(--rule); padding-bottom: 4px; }
@@ -250,9 +250,28 @@ html.js body.home nav a { color: #ead9b5; }
 @media (max-width: 640px) { .sheet-head .sh-side { display: none; }
   .sheet-head { justify-content: center; } }
 .cols { flex: 1; min-height: 0; display: flex; margin-top: 6px; }
-.col { min-width: 0; display: flex; flex-direction: column; padding: 0 10px; }
-.col + .col { border-left: 3px double var(--rule); }
-.col > * + * { border-top: 1px solid var(--rule); }
+.box { min-width: 0; min-height: 0; display: flex; }
+.box.row { flex-direction: row; }
+.box.col { flex-direction: column; }
+.box.row > * + * { border-left: 1px solid var(--rule); }
+.box.top.row > * + * { border-left: 3px double var(--rule); }
+.box.col > * + * { border-top: 1px solid var(--rule); }
+.box.top.col > * + * { border-top: 3px double var(--rule); }
+.cols > .box { flex: 1 1 0 !important; }
+.box > .rubric, .box > .filler { padding: 10px 12px; }
+
+/* Slot roles: each gives a story a different look */
+.rubric.tall .plate { height: 54cqh; }
+.rubric.tall .headline { font: 400 clamp(.95rem, 5.4cqw, 1.25rem)/1.1 var(--slab);
+  letter-spacing: .01em; }
+.rubric.brief { text-align: left; }
+.rubric.brief .plate { display: none; }
+.rubric.brief .r-in { border: 1px solid var(--rule); outline: 1px solid var(--rule);
+  outline-offset: -5px; padding: 10px 12px; }
+.rubric.brief .headline { font: italic 700 clamp(.95rem, 5.6cqw, 1.3rem)/1.12 var(--display);
+  text-transform: none; }
+.rubric.brief .kicker { color: var(--accent); }
+.rubric.brief .lede.auto { text-align: left; }
 .sheet-foot { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px;
   font-size: .62rem; line-height: 1.3; color: var(--ink-soft); border-top: 3px double var(--rule);
   padding: 4px 0 2px; }
@@ -316,30 +335,45 @@ html.js body.home nav a { color: #ead9b5; }
 .spread { position: relative; margin: 0 auto; max-width: 1180px; perspective: 2600px; }
 .leaf { position: relative; }
 .page, .face { background: var(--paper-tex);
-  padding: clamp(18px, 3vw, 38px); }
+  padding: clamp(14px, 2.2vw, 26px); }
 .leaf-r.page, .leaf-l .front { box-shadow: var(--aged), 0 18px 40px #0006; }
 .folio { display: flex; justify-content: space-between; gap: 10px; font-size: .7rem;
   letter-spacing: .14em; text-transform: uppercase; border-bottom: 3px double var(--rule);
-  padding-bottom: 5px; margin-bottom: 16px; }
-.big-head { font: 400 clamp(2rem, 4.4vw, 3.4rem)/1 var(--fat); text-transform: uppercase;
-  margin: 0 0 8px; }
-figure.hero { margin: 16px 0; border: 1px solid var(--rule); padding: 4px; }
-figure.hero img { display: block; width: 100%; max-height: 460px; object-fit: cover; }
+  padding-bottom: 5px; margin-bottom: 10px; }
+.big-head { font: 400 clamp(1.35rem, 2.4vw, 1.95rem)/1.06 var(--fat); text-transform: uppercase;
+  letter-spacing: .005em; margin: 0 0 5px; text-wrap: balance; }
+.big-head.long { font-size: clamp(1.15rem, 1.9vw, 1.55rem); }
+.spread .deck { font-size: .78rem; line-height: 1.35; }
+figure.hero { margin: 10px 0; border: 1px solid var(--rule); padding: 3px; }
+figure.hero img { display: block; width: 100%; max-height: 340px; object-fit: cover; }
 figure.hero figcaption { font-size: .75rem; color: var(--muted); font-style: italic;
   padding-top: 4px; }
-.spread .lede { font-size: 1.06rem; }
-.spread .lede::first-letter { font: 900 3.6em/.8 var(--display); float: left;
-  margin: 6px 8px 0 0; color: var(--accent); }
-.box-head { font-size: 1.05rem; text-transform: uppercase; letter-spacing: .14em; margin: 20px 0 8px;
+.spread .lede { font-size: .92rem; line-height: 1.45; margin: 0; }
+.spread .lede::first-letter { font: 900 3em/.8 var(--display); float: left;
+  margin: 4px 6px 0 0; color: var(--accent); }
+.story { font-size: .88rem; line-height: 1.45; text-align: justify; hyphens: auto; }
+.story p { margin: 0 0 .45em; text-indent: 1.2em; }
+.story[hidden] { display: none; }
+.story-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.tr-toggle { display: none; font: 700 .66rem/1 var(--serif); letter-spacing: .08em;
+  text-transform: none; padding: 4px 8px; border: 1px solid var(--ink); background: transparent;
+  color: var(--ink); cursor: pointer; white-space: nowrap; }
+.js .tr-toggle { display: inline-block; }
+.tr-toggle:hover, .tr-toggle[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+.story p:first-child { text-indent: 0; }
+.story[lang="ja"] { text-align: left; line-break: strict; }
+.story[lang="ja"] p { text-indent: 1em; }
+.story-note { font: italic .85rem var(--serif); color: var(--muted); margin: 0 0 8px; }
+.box-head { font-size: .82rem; text-transform: uppercase; letter-spacing: .14em; margin: 14px 0 6px;
   border-bottom: 1px solid var(--rule); padding-bottom: 3px; }
 .glance { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 0;
   border: 2px solid var(--rule); margin: 0; }
-.glance div { padding: 10px 12px; border-right: 1px solid var(--hair); }
+.glance div { padding: 6px 10px; border-right: 1px solid var(--hair); }
 .glance div:last-child { border-right: 0; }
 .glance dt { font-size: .66rem; letter-spacing: .18em; text-transform: uppercase; color: var(--muted); }
-.glance dd { margin: 2px 0 0; font: 700 1.05rem/1.25 var(--display); }
-table { border-collapse: collapse; width: 100%; font-size: .9rem; }
-th, td { border-top: 1px solid var(--hair); padding: 7px 6px; vertical-align: top; text-align: left; }
+.glance dd { margin: 2px 0 0; font: 700 .92rem/1.25 var(--display); }
+table { border-collapse: collapse; width: 100%; font-size: .8rem; line-height: 1.35; }
+th, td { border-top: 1px solid var(--hair); padding: 4px 5px; vertical-align: top; text-align: left; }
 thead th { font-size: .68rem; letter-spacing: .16em; text-transform: uppercase; border-top: 0; }
 th { width: 18%; white-space: nowrap; font-weight: 700; }
 td { width: 41%; white-space: pre-line; }
@@ -362,9 +396,14 @@ td { width: 41%; white-space: pre-line; }
   .cover-extra { margin: 14px auto; background: var(--accent); color: var(--paper);
     font: 700 .8rem var(--serif); letter-spacing: .4em; padding: 4px 12px 4px 16px; }
   .cover-head { font: 900 clamp(1.6rem, 3vw, 2.4rem)/1.1 var(--display); margin-top: 18px; }
-  .cover-cols { flex: 1; margin-top: 18px; background: repeating-linear-gradient(
-    to bottom, var(--hair) 0 1px, transparent 1px 9px); mask: linear-gradient(#000, transparent); }
 }
+/* Shadows that follow a turning leaf. They are clear when the spread is open. */
+.leaf-shade, .page-shade { position: absolute; inset: 0; pointer-events: none; opacity: 0;
+  z-index: 5; }
+.leaf-shade { background: linear-gradient(270deg, #1a0f0566, #1a0f0522 50%, transparent);
+  backface-visibility: hidden; }
+.page-shade { background: linear-gradient(90deg, #1a0f0599, #1a0f0522 45%, transparent 85%); }
+.leaf-r { position: relative; }
 @media (max-width: 859px) {
   .leaf-r { transform-origin: top center; }
   .leaf-l .front { padding-bottom: 8px; box-shadow: 0 18px 40px #0006; }
@@ -435,6 +474,7 @@ const PAPER_SCRIPT = `
   var cur = 0;
   var busy = false;
   var lastSize = "";
+  var adNo = 0;
 
   function el(tag, cls, text) {
     var n = document.createElement(tag);
@@ -459,16 +499,112 @@ const PAPER_SCRIPT = `
     return f;
   }
 
-  // Each entry is one column: its width share, its story count, and whether
-  // its first story is the lead.
-  function plan(W, H) {
-    var side = Math.max(1, Math.floor(H / 230));
-    var center = H >= 520 ? 2 : 1;
+  // Page templates. R is a row and C a column of boxes; S is one story slot.
+  // The number is the share of space. A slot role changes how its story looks:
+  // "lead" big headline, "tall" big picture, "brief" boxed text without picture.
+  function S(w, role) { return { w: w, role: role || "" }; }
+  function R(w, kids) { return { w: w, dir: "row", kids: kids }; }
+  function C(w, kids) { return { w: w, dir: "col", kids: kids }; }
+  var FRONT = R(1, [C(1, [S(1), S(1, "brief")]), C(2.1, [S(2.3, "lead"), S(1)]),
+    C(1, [S(1, "tall"), S(1)])]);
+  var FRONT_SHORT = R(1, [C(1, [S(1)]), C(2, [S(1, "lead")]), C(1, [S(1), S(1, "brief")])]);
+  var DESK = [
+    C(1, [R(1.35, [S(2, "lead"), C(1, [S(1), S(1, "brief")])]), R(1, [S(1), S(1, "tall"), S(1)])]),
+    R(1, [C(1.1, [S(1, "tall"), S(0.8, "brief"), S(1)]), C(1.9, [S(1.7, "lead"), R(1, [S(1), S(1)])]),
+      C(1, [S(1.4, "tall"), S(1)])]),
+    C(1, [S(1, "lead"), R(1.25, [S(1), S(1, "brief"), S(1, "tall"), S(1)])]),
+    R(1, [C(2, [S(1.3, "lead"), R(1, [S(1), S(1, "brief")])]), C(1, [S(1, "tall"), S(1), S(0.8, "brief")])]),
+    R(1, [C(1, [S(1), S(1, "brief"), S(1)]), C(1.2, [S(1, "tall"), S(1)]), C(1.6, [S(1.6, "lead"),
+      S(1, "brief")])])
+  ];
+  var DESK_SHORT = [
+    R(1, [C(2, [S(1, "lead")]), C(1, [S(1), S(1, "brief")]), C(1, [S(1, "tall")])]),
+    C(1, [S(1.1, "lead"), R(1, [S(1), S(1, "brief"), S(1)])]),
+    R(1, [C(1, [S(1, "tall")]), C(1, [S(1), S(1, "brief")]), C(1.8, [S(1, "lead")])])
+  ];
+  var TAB = [
+    R(1, [C(1.5, [S(2, "lead"), S(1)]), C(1, [S(1), S(1, "brief"), S(1)])]),
+    C(1, [S(1.3, "lead"), R(1, [S(1, "tall"), C(1, [S(1), S(1, "brief")])])]),
+    R(1, [C(1, [S(1, "tall"), S(1)]), C(1.4, [S(1, "brief"), S(1.6, "lead")])])
+  ];
+  var TAB_SHORT = [
+    R(1, [C(1.5, [S(1, "lead")]), C(1, [S(1), S(1, "brief")])]),
+    C(1, [S(1, "lead"), R(1, [S(1), S(1, "tall")])])
+  ];
+
+  // Phones: one column. The place of the lead and of the brief changes by page.
+  function phone(H, page) {
+    var n = Math.max(2, Math.floor((H - 40) / 200));
+    var kids = [];
+    for (var j = 0; j < n; j++) kids.push(S(1));
+    if (page % 3 === 0) { kids[0] = S(1.6, "lead"); kids[n - 1] = S(0.8, "brief"); }
+    else if (page % 3 === 1) { kids[1] = S(0.8, "brief"); kids[n - 1] = S(1.4, "tall"); }
+    else { kids[0] = S(0.8, "brief"); kids[n - 1] = S(1.6, "lead"); }
+    return C(1, kids);
+  }
+
+  function template(W, H, page) {
     if (W >= 980) {
-      return [{ w: 1, n: side }, { w: 2.1, n: center, lead: true }, { w: 1, n: side }];
+      if (page === 0) return H >= 600 ? FRONT : FRONT_SHORT;
+      var set = H >= 600 ? DESK : DESK_SHORT;
+      return set[(page - 1) % set.length];
     }
-    if (W >= 620) return [{ w: 1.5, n: center, lead: true }, { w: 1, n: side }];
-    return [{ w: 1, n: Math.max(1, Math.floor((H - 70) / 165)), lead: true }];
+    if (W >= 620) {
+      var tset = H >= 700 ? TAB : TAB_SHORT;
+      return tset[page % tset.length];
+    }
+    return phone(H, page);
+  }
+
+  function slots(node, out) {
+    if (node.kids) node.kids.forEach(function (k) { slots(k, out); });
+    else out.push(node);
+    return out;
+  }
+
+  function hasPicture(r) {
+    var f = r.querySelector(".plate");
+    return !!f && !f.classList.contains("gone");
+  }
+
+  // Lead and tall slots take a story with a picture, a brief slot takes one
+  // without, when the page has one. Other slots keep the date order.
+  function assign(list, chunk) {
+    var left = chunk.slice();
+    var map = new Map();
+    function pick(test) {
+      var k = left.findIndex(test);
+      return k < 0 ? null : left.splice(k, 1)[0];
+    }
+    ["lead", "tall", "brief", ""].forEach(function (role) {
+      list.forEach(function (sl) {
+        if (sl.role !== role || !left.length) return;
+        var want = role === "brief" ? function (r) { return !hasPicture(r); }
+          : role ? hasPicture : function () { return true; };
+        map.set(sl, pick(want) || left.shift());
+      });
+    });
+    return map;
+  }
+
+  function lay(node, parent, map, depth) {
+    var box;
+    if (node.kids) {
+      box = el("div", "box " + node.dir + (depth === 0 ? " top" : ""));
+      node.kids.forEach(function (k) { lay(k, box, map, depth + 1); });
+    } else {
+      box = map.get(node);
+      if (box) {
+        box.classList.remove("lead", "tall", "brief");
+        if (node.role) box.classList.add(node.role);
+      } else if (ads.length) {
+        box = ads[adNo++ % ads.length].cloneNode(true);
+      } else {
+        box = el("div", "filler");
+      }
+    }
+    box.style.flex = node.w + " 1 0";
+    parent.append(box);
   }
 
   function show(i) {
@@ -483,7 +619,7 @@ const PAPER_SCRIPT = `
     stack.replaceChildren();
     leaves = [];
     var W = stack.clientWidth;
-    var ad = 0;
+    adNo = 0;
     sections.forEach(function (sec) {
       var i = 0;
       var first = true;
@@ -504,45 +640,15 @@ const PAPER_SCRIPT = `
         sheet.append(cols, foot(leaves.length + 1));
         stack.append(leaf);
         leaves.push(leaf);
-        var p = plan(W, cols.clientHeight);
-        var cap = p.reduce(function (s, c) { return s + c.n; }, 0);
-        var chunk = sec.items.slice(i, i + cap);
-        var pic = chunk.findIndex(function (r) {
-          var f = r.querySelector(".plate");
-          return f && !f.classList.contains("gone");
-        });
-        if (pic > 0) {
-          var shown = chunk.splice(pic, 1)[0];
-          chunk.unshift(shown);
-          var at0 = sec.items.indexOf(shown);
-          sec.items.splice(at0, 1);
-          sec.items.splice(i, 0, shown);
-        }
+        var tpl = template(W, cols.clientHeight, leaves.length - 1);
+        var list = slots(tpl, []);
+        var chunk = sec.items.slice(i, i + list.length);
         if (!chunk.length) {
           var none = sec.empty || el("p", "empty", "No notices in this edition.");
           none.classList.add("whole");
           cols.append(none);
         } else {
-          var colEls = p.map(function (c) {
-            var d = el("div", "col");
-            d.style.flex = c.w + " 1 0";
-            cols.append(d);
-            return d;
-          });
-          var order = p.map(function (c, k) { return k; });
-          order.sort(function (a, b) { return (p[b].lead ? 1 : 0) - (p[a].lead ? 1 : 0); });
-          var k = 0;
-          order.forEach(function (ci) {
-            for (var j = 0; j < p[ci].n; j++) {
-              var r = chunk[k++];
-              if (r) {
-                r.classList.toggle("lead", !!p[ci].lead && j === 0);
-                colEls[ci].append(r);
-              } else if (ads.length) {
-                colEls[ci].append(ads[ad++ % ads.length].cloneNode(true));
-              }
-            }
-          });
+          lay(tpl, cols, assign(list, chunk), 0);
         }
         i += chunk.length;
         first = false;
@@ -568,8 +674,73 @@ const PAPER_SCRIPT = `
     });
   }
 
-  // Forward: the current page turns over to the left and shows the target
-  // under it. Back: the target page turns back in from the left.
+  // The turning page bends like paper. It is cut into strips joined like hinges,
+  // and the strips near the free edge turn first, so the edge leads the curl.
+  // Each strip shows its part of a copy of the page, so the print bends too.
+  function curl(leaf) {
+    var sheet = leaf.querySelector(".sheet");
+    var Wd = leaf.clientWidth;
+    var Hd = leaf.clientHeight;
+    var n = Wd < 700 ? 12 : 22;
+    var w = Wd / n;
+    var root = el("div", "curl");
+    root.setAttribute("aria-hidden", "true");
+    var parent = root;
+    var parts = [];
+    for (var i = 0; i < n; i++) {
+      var strip = el("div", "strip");
+      strip.style.width = w + "px";
+      strip.style.left = (i === 0 ? 0 : w) + "px";
+      var front = el("div", "strip-face");
+      var copy = sheet.cloneNode(true);
+      copy.style.cssText = "left:" + -i * w + "px;width:" + Wd + "px;height:" + Hd + "px";
+      var frontLit = el("div", "strip-lit");
+      front.append(copy, frontLit);
+      var back = el("div", "strip-face strip-back");
+      var backLit = el("div", "strip-lit");
+      back.append(backLit);
+      strip.append(front, back);
+      parent.append(strip);
+      parent = strip;
+      parts.push({ strip: strip, front: frontLit, back: backLit });
+    }
+    return { root: root, parts: parts };
+  }
+
+  function smooth(x) {
+    return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+  }
+
+  // Draws the curl at progress p: 0 is flat, 1 is turned over. The light on
+  // each strip runs from its own angle to the next strip's, so no strip edge shows.
+  // The page fades out at the end, as it would leave the reader's view.
+  function bend(c, p) {
+    var n = c.parts.length;
+    var lead = 1.1;
+    var angles = [];
+    for (var i = 0; i <= n; i++) {
+      var k = Math.min(i, n - 1);
+      var q = p * (1 + lead) - lead * (n - 1 - k) / (n - 1);
+      angles.push(-180 * smooth(Math.max(0, Math.min(1, q))));
+    }
+    function shadeAt(a, max) {
+      var d = Math.pow(Math.sin((-a * Math.PI) / 180), 1.4) * max;
+      return "rgba(26,15,5," + d.toFixed(3) + ")";
+    }
+    c.parts.forEach(function (part, j) {
+      var a = angles[j];
+      part.strip.style.transform = "rotateY(" + (a - (j ? angles[j - 1] : 0)) + "deg)";
+      var b = angles[j + 1];
+      part.front.style.background = "linear-gradient(90deg," + shadeAt(a, 0.55) + "," +
+        shadeAt(b, 0.55) + ")";
+      part.back.style.background = "linear-gradient(270deg," + shadeAt(a, 0.4) + "," +
+        shadeAt(b, 0.4) + ")";
+    });
+    c.root.style.opacity = p < 0.72 ? "1" : Math.max(0, 1 - (p - 0.72) / 0.28).toFixed(3);
+  }
+
+  // Forward: the current page curls over to the left and shows the target
+  // under it. Back: the target page curls back in from the left.
   function go(to) {
     to = Math.max(0, Math.min(leaves.length - 1, to));
     if (to === cur || busy) return;
@@ -583,47 +754,33 @@ const PAPER_SCRIPT = `
     var fwd = to > cur;
     var top = fwd ? leaves[cur] : leaves[to];
     var under = fwd ? leaves[to] : leaves[cur];
-    top.className = "page-leaf turning";
     under.className = "page-leaf under";
+    top.className = "page-leaf";
+    var c = curl(top);
+    stack.append(c.root);
     var shade = el("div", "turn-shade");
-    var gloss = el("div", "turn-gloss");
     under.firstChild.append(shade);
-    top.firstChild.append(gloss);
-    // Most of the time goes to the part of the turn that is on screen.
-    var opts = { duration: 1050, fill: "forwards" };
-    var ease = "cubic-bezier(.45,.05,.55,.95)";
-    var turnFrames = [
-      { transform: "rotateY(0deg)", easing: ease },
-      { transform: "rotateY(-95deg)", offset: 0.72, easing: "ease-out" },
-      { transform: "rotateY(-180deg)" }
-    ];
-    var shadeFrames = [{ opacity: 0.9 }, { opacity: 0, offset: 0.72 }, { opacity: 0 }];
-    var glossFrames = [{ opacity: 0 }, { opacity: 0.6, offset: 0.4 }, { opacity: 0, offset: 0.72 },
-      { opacity: 0 }];
-    if (!fwd) {
-      turnFrames = [
-        { transform: "rotateY(-180deg)", easing: "ease-in" },
-        { transform: "rotateY(-95deg)", offset: 0.28, easing: ease },
-        { transform: "rotateY(0deg)" }
-      ];
-      shadeFrames = [{ opacity: 0 }, { opacity: 0, offset: 0.28 }, { opacity: 0.9 }];
-      glossFrames = [{ opacity: 0 }, { opacity: 0, offset: 0.28 }, { opacity: 0.6, offset: 0.6 },
-        { opacity: 0 }];
-    }
-    var anims = [
-      top.animate(turnFrames, opts),
-      shade.animate(shadeFrames, opts),
-      gloss.animate(glossFrames, opts)
-    ];
+    var dur = Math.min(1600, 1000 + stack.clientWidth / 3);
+    var start = 0;
     cur = to;
     update();
-    Promise.all(anims.map(function (a) { return a.finished; })).then(function () {
-      show(cur);
-      anims.forEach(function (a) { a.cancel(); });
+    function frame(now) {
+      if (!start) start = now;
+      var t = Math.min(1, (now - start) / dur);
+      var p = fwd ? t : 1 - t;
+      bend(c, p);
+      shade.style.opacity = (0.85 * (1 - smooth(p))).toFixed(3);
+      if (t < 1) {
+        requestAnimationFrame(frame);
+        return;
+      }
+      c.root.remove();
       shade.remove();
-      gloss.remove();
+      show(cur);
       busy = false;
-    });
+    }
+    bend(c, fwd ? 0 : 1);
+    requestAnimationFrame(frame);
   }
 
   window.gazetteShow = function (node) {
@@ -804,7 +961,9 @@ const SCRIPT = `
   var reduce = matchMedia("(prefers-reduced-motion: reduce)");
   var wide = matchMedia("(min-width: 860px)");
   var EASE = "cubic-bezier(.2,.7,.2,1)";
-  var FLIP = "cubic-bezier(.45,.05,.25,1)";
+  var LIFT = "cubic-bezier(.25,.1,.25,1)";
+  var TURN = "cubic-bezier(.45,0,.25,1)";
+  var DROP = "cubic-bezier(.5,0,.75,0)";
   var homeTitle = document.title;
   var current = null;
   var busy = false;
@@ -844,6 +1003,33 @@ const SCRIPT = `
     };
   }
 
+  // The left leaf turns over the right page like a book page: it speeds up and
+  // slows down smoothly, its own face darkens while it stands up, and it casts a
+  // shadow on the page under it.
+  function turnLeaf(g, opening, delay, duration) {
+    var shade = g.leafL.querySelector(".leaf-shade");
+    var under = g.leafR.querySelector(".page-shade");
+    var turn = [
+      { transform: "rotateY(180deg)" },
+      { transform: "rotateY(90deg)", offset: 0.5 },
+      { transform: "rotateY(0deg)" }
+    ];
+    var dark = [{ opacity: 0 }, { opacity: 1, offset: 0.5 }, { opacity: 0 }];
+    var cast = [{ opacity: 1 }, { opacity: 0.6, offset: 0.5 }, { opacity: 0 }];
+    if (!opening) {
+      turn.reverse();
+      cast.reverse();
+      turn.forEach(function (f, i) { f.offset = i / 2; });
+      cast.forEach(function (f, i) { f.offset = i / 2; });
+    }
+    var opts = { duration: duration, delay: delay, easing: TURN,
+      fill: opening ? "backwards" : "forwards" };
+    var out = [g.leafL.animate(turn, opts)];
+    if (shade) out.push(shade.animate(dark, opts));
+    if (under) out.push(under.animate(cast, opts));
+    return out;
+  }
+
   function settled(anims) {
     return Promise.all(anims.map(function (x) { return x.finished; }));
   }
@@ -870,20 +1056,17 @@ const SCRIPT = `
     }
     if (reduce.matches) { done(); return; }
     var g = geometry(link);
+    var lift = 560;
     var anims = [
       backdrop.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 500, easing: "ease-out" }),
       g.spread.animate([
-        { transform: g.from, opacity: g.fromOpacity, offset: 0 },
-        { transform: g.folded, opacity: 1, offset: 0.42 },
-        { transform: g.flat, opacity: 1, offset: 1 }
-      ], { duration: 1250, easing: EASE })
+        { transform: g.from, opacity: g.fromOpacity, easing: LIFT },
+        { transform: g.folded, opacity: 1, offset: 0.4, easing: TURN },
+        { transform: g.flat, opacity: 1 }
+      ], { duration: lift / 0.4 })
     ];
-    if (g.wide) {
-      anims.push(g.leafL.animate(
-        [{ transform: "rotateY(180deg)" }, { transform: "rotateY(0deg)" }],
-        { duration: 760, delay: 500, easing: FLIP, fill: "backwards" }
-      ));
-    } else {
+    if (g.wide) anims = anims.concat(turnLeaf(g, true, lift, lift / 0.4 - lift));
+    else {
       anims.push(g.leafR.animate(
         [{ transform: "rotateX(-90deg)", opacity: 0 }, { transform: "rotateX(0deg)", opacity: 1 }],
         { duration: 650, delay: 520, easing: EASE, fill: "backwards" }
@@ -920,15 +1103,12 @@ const SCRIPT = `
       anims.push(backdrop.animate([{ opacity: 1 }, { opacity: 0 }],
         { duration: 700, delay: 450, easing: "ease-in", fill: "forwards" }));
       anims.push(g.spread.animate([
-        { transform: g.flat, opacity: 1, offset: 0 },
-        { transform: g.folded, opacity: 1, offset: 0.5 },
-        { transform: g.from, opacity: g.fromOpacity, offset: 1 }
-      ], { duration: 1150, easing: EASE, fill: "forwards" }));
+        { transform: g.flat, opacity: 1, easing: TURN },
+        { transform: g.folded, opacity: 1, offset: 0.55, easing: DROP },
+        { transform: g.from, opacity: g.fromOpacity }
+      ], { duration: 1160, fill: "forwards" }));
       if (g.wide) {
-        anims.push(g.leafL.animate(
-          [{ transform: "rotateY(0deg)" }, { transform: "rotateY(180deg)" }],
-          { duration: 600, easing: FLIP, fill: "forwards" }
-        ));
+        anims = anims.concat(turnLeaf(g, false, 0, 640));
       } else {
         anims.push(g.leafR.animate(
           [{ transform: "rotateX(0deg)", opacity: 1 }, { transform: "rotateX(-90deg)", opacity: 0 }],
@@ -1023,15 +1203,21 @@ ${extra}
 // Linked from ja.kyoto.travel, not copied. no-referrer keeps this site's URLs
 // out of the source site's logs. The URL is used as is, so an animated GIF
 // source stays animated. A broken image hides its frame.
-function image(r: EventRow, cls: string): string {
+// The source site serves a "no image" picture for events without a photo.
+function photoUrl(r: EventRow): string | null {
   const src = safeUrl(r.image_url);
+  return src && !/\/noimage[^/]*$/i.test(src) ? src : null;
+}
+
+function image(r: EventRow, cls: string): string {
+  const src = photoUrl(r);
   if (!src) return "";
   return `<img class="${cls}" src="${e(src)}" alt="" loading="lazy" decoding="async"
 referrerpolicy="no-referrer" onerror="this.parentNode.classList.add('gone')">`;
 }
 
 function hero(r: EventRow): string {
-  if (!safeUrl(r.image_url)) return "";
+  if (!photoUrl(r)) return "";
   return `<figure class="hero">${image(r, "")}
 <figcaption>Photo: <a href="${e(detailUrl(r.event_id))}" rel="noopener">ja.kyoto.travel</a>
 </figcaption></figure>`;
@@ -1047,11 +1233,37 @@ function kicker(r: EventRow): string {
   return parts.length ? `<div class="kicker">${parts.map(e).join(" · ")}</div>` : "";
 }
 
+function dateWords(start: string | null, end: string | null): string {
+  if (!start) return "on dates that the source page gives";
+  if (!end || end === start) return `on ${shortDate(start)}`;
+  return `from ${shortDate(start)} to ${shortDate(end)}`;
+}
+
+function firstLine(text: string | null): string | null {
+  const line = text?.split("\n").find((l) => l.trim());
+  return line ? line.trim() : null;
+}
+
+// A short description from the list data, for events that have no English
+// summary yet.
+export function blurb(r: EventRow): string {
+  const category = categoryEn(r.category_ja) ?? "An event";
+  const area = areasLabel(r.areas_ja);
+  const parts = [`${category} in ${area ?? "Kyoto"}, ${dateWords(r.start_date, r.end_date)}.`];
+  const venue = r.venue_en ?? r.venue_ja;
+  if (venue) parts.push(`Venue: ${venue}.`);
+  const hours = firstLine(r.hours_en ?? r.hours_ja);
+  if (hours) parts.push(`Hours: ${hours}.`);
+  const price = priceLabel(r);
+  if (price) parts.push(`Admission: ${price}.`);
+  return parts.join(" ");
+}
+
 function rubric(r: EventRow): string {
   const titleEn = r.title_en ? `${e(r.title_en)}${mtMark(r)}` : e(r.title_ja);
   const venue = r.venue_en ?? r.venue_ja;
   const price = priceLabel(r);
-  const plate = safeUrl(r.image_url) ? `<figure class="plate">${image(r, "thumb")}</figure>` : "";
+  const plate = photoUrl(r) ? `<figure class="plate">${image(r, "thumb")}</figure>` : "";
   const byline = [
     `<b>${e(formatRange(r.start_date, r.end_date))}</b>`,
     venue ? e(venue) : "",
@@ -1059,6 +1271,10 @@ function rubric(r: EventRow): string {
   ]
     .filter(Boolean)
     .join(" · ");
+  const own = r.summary_en ?? excerpt(r.description_en, 320);
+  const text = own ?? blurb(r);
+  const cls = own ? (text.length > 220 ? "lede long" : "lede") : "lede auto";
+  const lede = `<p class="${cls}">${e(text)}</p>`;
   const data = `data-cat="${e(r.category_ja ?? "")}" data-areas="${e(r.areas_ja ?? "")}"
 data-free="${r.is_free === 1 ? 1 : 0}"`;
   return `<a class="rubric" href="/event/${r.event_id}" data-event="${r.event_id}" ${data}>
@@ -1069,7 +1285,7 @@ ${kicker(r)}
 <h3 class="headline">${titleEn}</h3>
 ${r.title_en ? `<p class="deck" lang="ja">${e(r.title_ja)}</p>` : ""}
 <p class="byline">${byline}</p>
-${r.summary_en ? `<p class="lede">${e(r.summary_en)}</p>` : ""}
+${lede}
 </div>
 </div>
 </a>`;
@@ -1218,6 +1434,67 @@ function link(label: string, url: string | null): string {
 
 // The two facing pages of one event. The back of the left page is the folded
 // front cover that shows during the open and close animation.
+// The start of a text, cut at a word end.
+export function excerpt(text: string | null, max: number): string | null {
+  if (!text) return null;
+  const flat = text.replace(/\s+/g, " ").trim();
+  if (flat.length <= max) return flat;
+  const cut = flat.slice(0, max);
+  const end = cut.lastIndexOf(" ");
+  return `${(end > max * 0.6 ? cut.slice(0, end) : cut).replace(/[\s,.;:]+$/, "")}…`;
+}
+
+// A blank line starts a paragraph. A single newline is a line break, so lists
+// such as a concert programme stay compact.
+function paragraphs(text: string): string {
+  return text
+    .split(/\n\s*\n/)
+    .map((t) => t.trim())
+    .filter(Boolean)
+    .map((t) => `<p>${t.split("\n").map((line) => e(line.trim())).join("<br>")}</p>`)
+    .join("");
+}
+
+// The full description. Until the English text is ready, the Japanese text shows.
+// English first. The button beside the heading shows the Japanese original.
+export function story(r: EventRow): string {
+  if (r.description_en) {
+    const toggle = r.description_ja
+      ? `<button type="button" class="tr-toggle" data-story-toggle aria-pressed="false"
+title="Show the original Japanese text">文A 日本語</button>`
+      : "";
+    const ja = r.description_ja
+      ? `<div class="story" lang="ja" hidden>${paragraphs(r.description_ja)}</div>`
+      : "";
+    return `<div class="story-box">
+<h3 class="box-head story-head"><span>The full story <span class="mt">(MT)</span></span>${toggle}</h3>
+<div class="story" lang="en">${paragraphs(r.description_en)}</div>
+${ja}
+</div>`;
+  }
+  if (r.description_ja) {
+    return `<div class="story-box">
+<h3 class="box-head story-head"><span>The full story</span></h3>
+<p class="story-note">The English translation is not ready yet. The original Japanese text follows.</p>
+<div class="story" lang="ja">${paragraphs(r.description_ja)}</div>
+</div>`;
+  }
+  return "";
+}
+
+const STORY_SCRIPT = `
+document.addEventListener("click", function (ev) {
+  var b = ev.target.closest && ev.target.closest("[data-story-toggle]");
+  if (!b) return;
+  var box = b.closest(".story-box");
+  var ja = b.getAttribute("aria-pressed") !== "true";
+  box.querySelector('.story[lang="en"]').hidden = ja;
+  box.querySelector('.story[lang="ja"]').hidden = !ja;
+  b.setAttribute("aria-pressed", String(ja));
+  b.textContent = ja ? "文A English" : "文A 日本語";
+  b.title = ja ? "Show the English translation" : "Show the original Japanese text";
+});`;
+
 function spread(r: EventRow, headingTag: "h1" | "h2"): string {
   const title = r.title_en ?? r.title_ja;
   const areas = (r.areas_ja ?? "").split(",").filter(Boolean);
@@ -1243,13 +1520,13 @@ function spread(r: EventRow, headingTag: "h1" | "h2"): string {
     .join("");
   const lede = r.summary_en
     ? `<p class="lede">${e(r.summary_en)} <span class="mt">(MT summary)</span></p>`
-    : '<p class="lede">The particulars of this event are on the facing page.</p>';
+    : `<p class="lede">${e(blurb(r))}</p>`;
   return `<div class="spread">
 <div class="leaf leaf-l">
 <div class="face front">
 <div class="folio"><span>${PAPER_NAME}</span><span>Notice No. ${r.event_id}</span></div>
 ${kicker(r)}
-<${headingTag} class="big-head">${e(title)}${mtMark(r)}</${headingTag}>
+<${headingTag} class="big-head${title.length > 60 ? " long" : ""}">${e(title)}${mtMark(r)}</${headingTag}>
 ${r.title_en ? `<p class="deck" lang="ja">${e(r.title_ja)}</p>` : ""}
 ${hero(r)}
 ${lede}
@@ -1258,12 +1535,14 @@ ${lede}
 <div class="cover-mast">${PAPER_NAME}</div>
 <div class="cover-extra">EXTRA</div>
 <div class="cover-head">${e(title)}</div>
-<div class="cover-cols"></div>
 </div>
+<div class="leaf-shade" aria-hidden="true"></div>
 </div>
 <div class="leaf leaf-r page">
+<div class="page-shade" aria-hidden="true"></div>
 <div class="folio"><span>The particulars</span><span>${e(dates)}</span></div>
 ${glance ? `<dl class="glance">${glance}</dl>` : ""}
+${story(r)}
 <h3 class="box-head">In full</h3>
 <table>
 <thead><tr><th></th><th>English</th><th>日本語</th></tr></thead>
@@ -1325,7 +1604,8 @@ aria-label="Event details">
 ${FILLERS}
 ${templates}
 <script>${PAPER_SCRIPT}</script>
-<script>${SCRIPT}</script>`;
+<script>${SCRIPT}</script>
+<script>${STORY_SCRIPT}</script>`;
   const body = `<script>document.documentElement.classList.add("js")</script>
 ${masthead}
 ${section("A", "Opening soon", `next ${soonDays} days · ${soon.length}`, soon)}
@@ -1339,5 +1619,7 @@ export function renderEvent(r: EventRow, viewer: Viewer | null = null): string {
 <a class="back-link" href="/">← Back to the front page</a>
 ${spread(r, "h1")}
 </div>`;
-  return page(r.title_en ?? r.title_ja, body, viewer);
+  const extra = `<script>document.documentElement.classList.add("js")</script>
+<script>${STORY_SCRIPT}</script>`;
+  return page(r.title_en ?? r.title_ja, body, viewer, extra);
 }

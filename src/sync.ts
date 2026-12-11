@@ -4,6 +4,7 @@ import {
   countEvents,
   markEnrichFailed,
   pendingEvents,
+  saveDescription,
   saveDetail,
   saveTitles,
   saveTranslation,
@@ -11,7 +12,12 @@ import {
   titlesToTranslate,
   upsertListItems,
 } from "./db";
-import { TITLES_PER_CALL, translateEvent, translateTitles } from "./enrich";
+import {
+  TITLES_PER_CALL,
+  translateDescription,
+  translateEvent,
+  translateTitles,
+} from "./enrich";
 import { fetchEnTitles } from "./scrape/enApi";
 import { detailUrl, parseDetail } from "./scrape/jaDetail";
 import { listUrl, parseList, type ListItem } from "./scrape/jaList";
@@ -70,14 +76,18 @@ export async function syncList(env: Env, now = new Date()): Promise<SyncResult> 
 export interface BatchResult {
   details: number;
   translated: number;
+  described: number;
   failed: number;
 }
 
-export async function processBatch(env: Env, now = new Date()): Promise<BatchResult> {
+export async function processBatch(
+  env: Env,
+  now = new Date(),
+  limit = Number(env.BATCH_SIZE),
+): Promise<BatchResult> {
   const today = todayJst(now);
-  const limit = Number(env.BATCH_SIZE);
   const rows = await pendingEvents(env.DB, today, limit, MAX_ENRICH_ATTEMPTS);
-  const result: BatchResult = { details: 0, translated: 0, failed: 0 };
+  const result: BatchResult = { details: 0, translated: 0, described: 0, failed: 0 };
 
   for (const row of rows) {
     try {
@@ -99,6 +109,20 @@ export async function processBatch(env: Env, now = new Date()): Promise<BatchRes
       if (!t) throw new Error("no usable translation");
       await saveTranslation(env.DB, row.event_id, t, stamp);
       result.translated++;
+
+      // A failed description translation does not undo the rest. The page then
+      // shows the Japanese text.
+      if (detail.descriptionJa && !row.description_en) {
+        try {
+          const en = await translateDescription(env.AI, env.AI_MODEL, detail.descriptionJa);
+          if (en) {
+            await saveDescription(env.DB, row.event_id, en);
+            result.described++;
+          }
+        } catch (e) {
+          console.error(`event ${row.event_id} description: ${(e as Error).message}`);
+        }
+      }
     } catch (e) {
       console.error(`event ${row.event_id}: ${(e as Error).message}`);
       await markEnrichFailed(env.DB, row.event_id);
