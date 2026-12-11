@@ -111,16 +111,20 @@ export async function processBatch(
       result.translated++;
 
       // A failed description translation does not undo the rest. The page then
-      // shows the Japanese text.
+      // shows the Japanese text, and a later batch tries again, up to the
+      // attempt limit.
       if (detail.descriptionJa && !row.description_en) {
+        let en: string | null = null;
         try {
-          const en = await translateDescription(env.AI, env.AI_MODEL, detail.descriptionJa);
-          if (en) {
-            await saveDescription(env.DB, row.event_id, en);
-            result.described++;
-          }
+          en = await translateDescription(env.AI, env.AI_MODEL, detail.descriptionJa);
         } catch (e) {
           console.error(`event ${row.event_id} description: ${(e as Error).message}`);
+        }
+        if (en) {
+          await saveDescription(env.DB, row.event_id, en);
+          result.described++;
+        } else {
+          await markEnrichFailed(env.DB, row.event_id);
         }
       }
     } catch (e) {

@@ -124,7 +124,8 @@ export async function pendingEvents(
   const { results } = await db
     .prepare(
       `SELECT * FROM events
-       WHERE (detail_fetched_at IS NULL OR enriched_at IS NULL)
+       WHERE (detail_fetched_at IS NULL OR enriched_at IS NULL
+              OR (description_ja IS NOT NULL AND description_en IS NULL))
          AND enrich_attempts < ?3
          AND (end_date IS NULL OR end_date >= ?1)
        ORDER BY start_date ASC

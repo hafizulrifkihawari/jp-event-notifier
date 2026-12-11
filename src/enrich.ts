@@ -106,8 +106,10 @@ export function cleanDescription(raw: unknown): string | null {
   t = t.replace(/^(here is|here's|sure|translation)[^\n]*:\s*\n+/i, "").trim();
   if (t.length > 1 && t.startsWith('"') && t.endsWith('"')) t = t.slice(1, -1).trim();
   t = t.replace(/\n{3,}/g, "\n\n");
-  if (t === "" || /[\u3040-\u30ff]{12,}/.test(t)) return null;
-  return t;
+  if (t === "") return null;
+  // A reply that is still mostly Japanese is not a translation.
+  const ja = t.match(/[\u3040-\u30ff\u3400-\u9fff]/g)?.length ?? 0;
+  return ja > t.length * 0.15 ? null : t;
 }
 
 export async function translateDescription(

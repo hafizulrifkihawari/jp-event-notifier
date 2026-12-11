@@ -208,6 +208,10 @@ describe("full description", () => {
     expect(cleanDescription("```\nText.\n```")).toBe("Text.");
     expect(cleanDescription("")).toBeNull();
     expect(cleanDescription("ピーターラビットのおはなしをしょうかいします")).toBeNull();
+    expect(cleanDescription("保津峡の景観を堪能できる観光列車です。春には桜、夏には新緑。")).toBeNull();
+    expect(cleanDescription("Visit Kiyomizu-dera (清水寺) in spring.")).toBe(
+      "Visit Kiyomizu-dera (清水寺) in spring.",
+    );
   });
 
   it("shows the English story first, with the Japanese text behind a toggle", () => {

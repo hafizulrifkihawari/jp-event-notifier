@@ -41,7 +41,9 @@ const CSS = `
   --fat: "Abril Fatface", "Playfair Display", Georgia, var(--jp);
   --slab: "Alfa Slab One", Rockwell, Georgia, var(--jp);
   --noise: ${NOISE};
-  --paper-tex: var(--noise),
+  --paper-tex: var(--noise), var(--paper-smooth);
+  /* The paper without its grain. A moving page uses it: squeezed grain shows as lines. */
+  --paper-smooth:
     radial-gradient(ellipse 30% 22% at 16% 24%, #9a6a2e1f, transparent 70%),
     radial-gradient(ellipse 26% 30% at 84% 68%, #8a5a2a1a, transparent 70%),
     radial-gradient(ellipse 14% 10% at 62% 12%, #6b4a2016, transparent 70%),
@@ -131,8 +133,8 @@ button:hover { background: var(--accent); }
 .rubric:hover { background: #fff4d838; }
 .rubric:focus-visible { outline: 2px dashed var(--ink); outline-offset: -4px; }
 .rubric.dim { filter: blur(2.5px) grayscale(1); opacity: .3; pointer-events: none; }
-.r-in { display: flex; flex-direction: column; gap: 6px; height: 100%; }
-.plate { position: relative; flex: none; height: 36cqh; margin: 0; border: 1px solid var(--ink);
+.r-in { display: flex; flex-direction: column; gap: 5px; height: 100%; }
+.plate { position: relative; flex: none; height: 30cqh; margin: 0; border: 1px solid var(--ink);
   padding: 2px; }
 /* A faint print grain over the photo. The photo keeps its colour. */
 .plate::after { content: ""; position: absolute; inset: 2px; pointer-events: none;
@@ -144,37 +146,40 @@ button:hover { background: var(--accent); }
 .r-text { flex: 1; min-height: 0; overflow: hidden;
   -webkit-mask-image: linear-gradient(#000 calc(100% - 20px), transparent);
   mask-image: linear-gradient(#000 calc(100% - 20px), transparent); }
-.kicker { font: 700 .58rem/1.3 var(--serif); letter-spacing: .2em; text-transform: uppercase;
-  color: var(--ink-soft); margin-bottom: 3px; }
-.headline { font: 800 clamp(.9rem, 5.2cqw, 1.2rem)/1.1 var(--display); text-transform: uppercase;
-  margin: 0 0 4px; letter-spacing: .005em; }
-.deck { color: var(--ink-soft); font-size: .8rem; margin: 0 0 5px; font-style: italic; }
+.kicker { font: 700 .52rem/1.3 var(--serif); letter-spacing: .16em; text-transform: uppercase;
+  color: var(--ink-soft); margin-bottom: 2px; white-space: nowrap; overflow: hidden;
+  text-overflow: ellipsis; }
+.headline { font: 800 clamp(.78rem, 4.2cqw, .98rem)/1.12 var(--display); text-transform: uppercase;
+  margin: 0 0 3px; letter-spacing: .005em; }
+.deck { color: var(--ink-soft); font-size: .72rem; margin: 0 0 3px; font-style: italic; }
 .rubric .deck { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.byline { font: 700 .6rem/1.35 var(--serif); text-transform: uppercase; letter-spacing: .1em;
+.byline { font: 700 .55rem/1.3 var(--serif); text-transform: uppercase; letter-spacing: .08em;
   color: var(--ink); border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule);
-  padding: 3px 0; margin: 4px 0 6px; }
+  padding: 2px 0; margin: 3px 0 4px; white-space: nowrap; overflow: hidden;
+  text-overflow: ellipsis; }
 .byline b { font-weight: 700; }
 .lede { margin: 0; text-align: justify; hyphens: auto; }
-.rubric .lede { font-size: .82rem; line-height: 1.4; }
-.rubric .lede:not(.auto)::first-letter { font: 400 2.7em/.8 var(--fat); float: left;
-  margin: 2px 4px 0 0; }
+.rubric .lede { font-size: .76rem; line-height: 1.38; }
+.rubric .lede:not(.auto)::first-letter { font: 400 2.4em/.8 var(--fat); float: left;
+  margin: 2px 3px 0 0; }
 .rubric .lede.auto { font-style: italic; text-align: center; }
-.headline { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical;
+.headline { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical;
   overflow: hidden; }
-.rubric.lead .headline { font: 400 clamp(1.25rem, 4.6cqw, 2.1rem)/1.05 var(--fat); }
+.rubric.lead .headline { font: 400 clamp(1.05rem, 3.6cqw, 1.6rem)/1.06 var(--fat); }
 .rubric.lead .deck { white-space: normal; display: inline-block; max-width: 100%;
-  border: 1px solid var(--rule); padding: 3px 12px; font: 700 italic .9rem var(--serif); }
-.rubric.lead .plate { height: 44cqh; }
-.rubric.lead .lede { font-size: .9rem; }
+  border: 1px solid var(--rule); padding: 2px 10px; font: 700 italic .78rem var(--serif); }
+.rubric.lead .plate { height: 40cqh; }
+.rubric.lead .lede { font-size: .82rem; }
 .gone { display: none; }
 .mt { font-size: .66rem; color: var(--muted); font-style: normal; letter-spacing: .04em;
   font-family: var(--serif); }
 @container (min-width: 440px) { .rubric .lede.long { columns: 2; column-gap: 16px;
   column-rule: 1px solid var(--hair); } }
-@container (min-aspect-ratio: 8 / 5) and (min-height: 100px) {
-  .r-in { flex-direction: row; gap: 12px; }
-  .rubric .r-in > figure.plate { height: auto; width: 40cqw; }
-  .rubric.lead .r-in > figure.plate { width: 48cqw; }
+/* Picture left, text right, when the box is wide enough for both */
+@container (min-aspect-ratio: 6 / 5) and (min-width: 280px) and (min-height: 100px) {
+  .r-in { flex-direction: row; gap: 10px; }
+  .rubric .r-in > figure.plate { height: auto; width: 38cqw; }
+  .rubric.lead .r-in > figure.plate { width: 46cqw; }
   .rubric:not(.lead) .lede.long { columns: 1; }
 }
 @container (max-height: 200px) and (max-aspect-ratio: 8 / 5) { .plate { display: none; } }
@@ -240,8 +245,10 @@ html.js body.home nav a { color: #ead9b5; }
   transform-origin: left center; }
 .strip-face { position: absolute; top: 0; left: -1px; bottom: 0; width: calc(100% + 2px);
   overflow: hidden; backface-visibility: hidden; }
-.strip-face > .sheet { position: absolute; top: 0; box-shadow: var(--aged); }
-.strip-back { transform: rotateY(180deg); background: var(--paper-tex); }
+.strip-face > .sheet { position: absolute; top: 0; box-shadow: var(--aged);
+  background: var(--paper-smooth); isolation: isolate; }
+.strip-grain { position: absolute; inset: 0; z-index: -1; background: var(--noise); }
+.strip-back { transform: rotateY(180deg); background: var(--paper-smooth); box-shadow: var(--aged); }
 .strip-lit { position: absolute; inset: 0; z-index: 6; }
 .sheet-head { display: flex; justify-content: space-between; gap: 10px; align-items: baseline;
   font: 700 .62rem/1.3 var(--serif); letter-spacing: .14em; text-transform: uppercase;
@@ -261,14 +268,14 @@ html.js body.home nav a { color: #ead9b5; }
 .box > .rubric, .box > .filler { padding: 10px 12px; }
 
 /* Slot roles: each gives a story a different look */
-.rubric.tall .plate { height: 54cqh; }
-.rubric.tall .headline { font: 400 clamp(.95rem, 5.4cqw, 1.25rem)/1.1 var(--slab);
+.rubric.tall .plate { height: 46cqh; }
+.rubric.tall .headline { font: 400 clamp(.82rem, 4.4cqw, 1.02rem)/1.1 var(--slab);
   letter-spacing: .01em; }
 .rubric.brief { text-align: left; }
 .rubric.brief .plate { display: none; }
 .rubric.brief .r-in { border: 1px solid var(--rule); outline: 1px solid var(--rule);
   outline-offset: -5px; padding: 10px 12px; }
-.rubric.brief .headline { font: italic 700 clamp(.95rem, 5.6cqw, 1.3rem)/1.12 var(--display);
+.rubric.brief .headline { font: italic 700 clamp(.85rem, 4.6cqw, 1.05rem)/1.12 var(--display);
   text-transform: none; }
 .rubric.brief .kicker { color: var(--accent); }
 .rubric.brief .lede.auto { text-align: left; }
@@ -285,6 +292,8 @@ html.js body.home nav a { color: #ead9b5; }
 .pager .turn { background: var(--paper); color: var(--ink); font-weight: 700; }
 .pager .turn:hover { background: #fff1cf; }
 .pager .turn:disabled { opacity: .3; cursor: default; background: var(--paper); }
+.pager .turns { display: flex; gap: 6px; }
+@media (max-width: 560px) { .pager .turn.first .lbl { display: none; } }
 .pager .ghost { background: transparent; color: #ead9b5; border: 1px solid #ead9b580;
   padding: 4px 10px; }
 .pager .ghost:hover { background: var(--paper); color: var(--ink); }
@@ -397,6 +406,8 @@ td { width: 41%; white-space: pre-line; }
     font: 700 .8rem var(--serif); letter-spacing: .4em; padding: 4px 12px 4px 16px; }
   .cover-head { font: 900 clamp(1.6rem, 3vw, 2.4rem)/1.1 var(--display); margin-top: 18px; }
 }
+/* Squeezed paper grain shows as lines, so a turning leaf has smooth paper. */
+.spread .back, .spread.turning .leaf-l .front { background: var(--paper-smooth); }
 /* Shadows that follow a turning leaf. They are clear when the spread is open. */
 .leaf-shade, .page-shade { position: absolute; inset: 0; pointer-events: none; opacity: 0;
   z-index: 5; }
@@ -443,6 +454,7 @@ const PAPER_SCRIPT = `
   var stack = paper.querySelector(".stack");
   var where = paper.querySelector(".where");
   var prev = paper.querySelector(".turn.prev");
+  var first = paper.querySelector(".turn.first");
   var next = paper.querySelector(".turn.next");
   var jumps = [].slice.call(paper.querySelectorAll("[data-jump]"));
   var panel = document.getElementById("filter-panel");
@@ -667,6 +679,7 @@ const PAPER_SCRIPT = `
       ? (cur + 1) + " / " + leaves.length
       : "Page " + (cur + 1) + " of " + leaves.length + (l ? " · Section " + l.dataset.section : "");
     prev.disabled = cur <= 0;
+    first.disabled = cur <= 0;
     next.disabled = cur >= leaves.length - 1;
     jumps.forEach(function (b) {
       var on = l && b.dataset.jump === l.dataset.section;
@@ -693,7 +706,11 @@ const PAPER_SCRIPT = `
       strip.style.left = (i === 0 ? 0 : w) + "px";
       var front = el("div", "strip-face");
       var copy = sheet.cloneNode(true);
-      copy.style.cssText = "left:" + -i * w + "px;width:" + Wd + "px;height:" + Hd + "px";
+      // The face starts 1px left of the strip, to cover the seam. The copy moves
+      // back by 1px, so that it lines up with the page under it.
+      copy.style.cssText = "left:" + (1 - i * w) + "px;width:" + Wd + "px;height:" + Hd + "px";
+      var grain = el("div", "strip-grain");
+      copy.prepend(grain);
       var frontLit = el("div", "strip-lit");
       front.append(copy, frontLit);
       var back = el("div", "strip-face strip-back");
@@ -702,7 +719,7 @@ const PAPER_SCRIPT = `
       strip.append(front, back);
       parent.append(strip);
       parent = strip;
-      parts.push({ strip: strip, front: frontLit, back: backLit });
+      parts.push({ strip: strip, front: frontLit, back: backLit, grain: grain });
     }
     return { root: root, parts: parts };
   }
@@ -735,6 +752,8 @@ const PAPER_SCRIPT = `
         shadeAt(b, 0.55) + ")";
       part.back.style.background = "linear-gradient(270deg," + shadeAt(a, 0.4) + "," +
         shadeAt(b, 0.4) + ")";
+      var flat = Math.max(0, Math.cos((a * Math.PI) / 180));
+      part.grain.style.opacity = (flat * flat * flat).toFixed(3);
     });
     c.root.style.opacity = p < 0.72 ? "1" : Math.max(0, 1 - (p - 0.72) / 0.28).toFixed(3);
   }
@@ -865,6 +884,7 @@ const PAPER_SCRIPT = `
   });
 
   prev.addEventListener("click", function () { go(cur - 1); });
+  first.addEventListener("click", function () { go(0); });
   next.addEventListener("click", function () { go(cur + 1); });
   jumps.forEach(function (b) {
     b.addEventListener("click", function () {
@@ -1024,7 +1044,11 @@ const SCRIPT = `
     }
     var opts = { duration: duration, delay: delay, easing: TURN,
       fill: opening ? "backwards" : "forwards" };
+    g.spread.classList.add("turning");
     var out = [g.leafL.animate(turn, opts)];
+    out[0].finished.then(function () {
+      if (opening) g.spread.classList.remove("turning");
+    }, function () {});
     if (shade) out.push(shade.animate(dark, opts));
     if (under) out.push(under.animate(cast, opts));
     return out;
@@ -1271,7 +1295,7 @@ function rubric(r: EventRow): string {
   ]
     .filter(Boolean)
     .join(" · ");
-  const own = r.summary_en ?? excerpt(r.description_en, 320);
+  const own = excerpt(r.description_en, 600) ?? r.summary_en;
   const text = own ?? blurb(r);
   const cls = own ? (text.length > 220 ? "lede long" : "lede") : "lede auto";
   const lede = `<p class="${cls}">${e(text)}</p>`;
@@ -1393,7 +1417,8 @@ function pager(today: string): string {
   return `<div class="paper" id="paper" data-name="${PAPER_NAME}" data-date="${e(shortDate(today))}">
 <div class="stack"></div>
 <div class="pager">
-<button type="button" class="turn prev" aria-label="Previous page">◀ Prev</button>
+<span class="turns"><button type="button" class="turn first" aria-label="First page"><span aria-hidden="true">◀◀</span><span class="lbl"> First</span></button>
+<button type="button" class="turn prev" aria-label="Previous page">◀ Prev</button></span>
 <span class="where" aria-live="polite"></span>
 <button type="button" class="ghost filter-toggle" aria-expanded="false"
 aria-controls="filter-panel">Filter</button>
