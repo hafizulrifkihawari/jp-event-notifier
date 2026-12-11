@@ -1,0 +1,107 @@
+import { MAX_ENRICH_ATTEMPTS, MAX_LIST_PAGES, USER_AGENT, type Env } from "./config";
+import {
+  applyEnTitles,
+  countEvents,
+  markEnrichFailed,
+  pendingEvents,
+  saveDetail,
+  saveTranslation,
+  setMeta,
+  upsertListItems,
+} from "./db";
+import { translateEvent } from "./enrich";
+import { fetchEnTitles } from "./scrape/enApi";
+import { detailUrl, parseDetail } from "./scrape/jaDetail";
+import { listUrl, parseList, type ListItem } from "./scrape/jaList";
+import { addDays, todayJst } from "./util/date";
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+async function fetchHtml(url: string): Promise<string> {
+  const res = await fetch(url, { headers: { "user-agent": USER_AGENT } });
+  if (!res.ok) throw new Error(`GET ${url} -> ${res.status}`);
+  return res.text();
+}
+
+export interface SyncResult {
+  listed: number;
+  total: number | null;
+  enTitles: number | string;
+}
+
+export async function syncList(env: Env, now = new Date()): Promise<SyncResult> {
+  const today = todayJst(now);
+  const end = addDays(today, Number(env.LOOKAHEAD_DAYS));
+  const items: ListItem[] = [];
+  let total: number | null = null;
+
+  for (let page = 1; page <= MAX_LIST_PAGES; page++) {
+    if (page > 1) await sleep(1000);
+    const parsed = parseList(await fetchHtml(listUrl(today, end, page)));
+    total = parsed.total;
+    items.push(...parsed.items);
+    if (parsed.items.length === 0 || (total !== null && items.length >= total)) break;
+  }
+
+  if (items.length === 0) {
+    throw new Error("The list sync found 0 events. The page layout may have changed.");
+  }
+
+  const stamp = now.toISOString();
+  const baseline = (await countEvents(env.DB)) === 0;
+  await upsertListItems(env.DB, items, stamp, baseline);
+
+  // The English site is optional. A failure here must not stop the sync.
+  let enTitles: number | string;
+  try {
+    const titles = await fetchEnTitles();
+    await applyEnTitles(env.DB, titles);
+    enTitles = titles.length;
+  } catch (e) {
+    enTitles = `failed: ${(e as Error).message}`;
+  }
+
+  await setMeta(env.DB, "last_list_sync", stamp);
+  return { listed: items.length, total, enTitles };
+}
+
+export interface BatchResult {
+  details: number;
+  translated: number;
+  failed: number;
+}
+
+export async function processBatch(env: Env, now = new Date()): Promise<BatchResult> {
+  const today = todayJst(now);
+  const limit = Number(env.BATCH_SIZE);
+  const rows = await pendingEvents(env.DB, today, limit, MAX_ENRICH_ATTEMPTS);
+  const result: BatchResult = { details: 0, translated: 0, failed: 0 };
+
+  for (const row of rows) {
+    try {
+      await sleep(1000);
+      const detail = parseDetail(await fetchHtml(detailUrl(row.event_id)));
+      const stamp = new Date().toISOString();
+      await saveDetail(env.DB, row.event_id, detail, stamp);
+      result.details++;
+
+      const merged = {
+        ...row,
+        venue_ja: detail.venueJa,
+        hours_ja: detail.hoursJa,
+        closed_ja: detail.closedJa,
+        access_ja: detail.accessJa,
+        price_ja: detail.priceJa,
+      };
+      const t = await translateEvent(env.AI, env.AI_MODEL, merged, detail.descriptionJa);
+      if (!t) throw new Error("no usable translation");
+      await saveTranslation(env.DB, row.event_id, t, stamp);
+      result.translated++;
+    } catch (e) {
+      console.error(`event ${row.event_id}: ${(e as Error).message}`);
+      await markEnrichFailed(env.DB, row.event_id);
+      result.failed++;
+    }
+  }
+  return result;
+}

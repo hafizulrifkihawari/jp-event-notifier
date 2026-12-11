@@ -1,0 +1,30 @@
+name = "kyoto-event-notifier"
+main = "src/index.ts"
+compatibility_date = "2025-12-01"
+
+# Times are UTC. JST = UTC + 9.
+[triggers]
+crons = [
+  "0 21 * * *",  # 06:00 JST: sync the event list, then process a batch
+  "30 * * * *",  # every hour: fetch details and translate a batch
+  "0 23 * * *",  # 08:00 JST: send new events (and the weekly digest on Monday)
+]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "kyoto-events"
+# Replace with the id that `npx wrangler d1 create kyoto-events` prints.
+database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "migrations"
+
+[ai]
+binding = "AI"
+
+[vars]
+# Your bot's username, without "@". Registration links to https://t.me/<name>.
+TELEGRAM_BOT_USERNAME = "replace_with_your_bot"
+AI_MODEL = "@cf/meta/llama-3.1-8b-instruct-fast"
+# Days ahead that "coming soon" and the list sync cover.
+LOOKAHEAD_DAYS = "30"
+# Free plan: 50 subrequests per run. Each event uses 1 fetch and 1 AI call.
+BATCH_SIZE = "15"
