@@ -14,7 +14,7 @@ crons = [
 binding = "DB"
 database_name = "kyoto-events"
 # Replace with the id that `npx wrangler d1 create kyoto-events` prints.
-database_id = "00000000-0000-0000-0000-000000000000"
+database_id = "d7c6d036-8e83-4cfe-9767-464dc2e637bc"
 migrations_dir = "migrations"
 
 [ai]
@@ -24,7 +24,11 @@ binding = "AI"
 # Your bot's username, without "@". Registration links to https://t.me/<name>.
 TELEGRAM_BOT_USERNAME = "replace_with_your_bot"
 AI_MODEL = "@cf/meta/llama-3.1-8b-instruct-fast"
+# Titles are short, so a larger model that knows Japanese names better is affordable.
+TITLE_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
 # Days ahead that "coming soon" and the list sync cover.
 LOOKAHEAD_DAYS = "30"
 # Free plan: 50 subrequests per run. Each event uses 1 fetch and 1 AI call.
 BATCH_SIZE = "15"
+# Event images are linked from ja.kyoto.travel, not copied. "false" hides them.
+SHOW_IMAGES = "true"

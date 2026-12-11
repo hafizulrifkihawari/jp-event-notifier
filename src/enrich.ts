@@ -18,6 +18,9 @@ Reply with one JSON object only, with these string keys:
 Rules:
 - Keep proper nouns in romaji with the common English name when one exists
   (for example 清水寺 -> "Kiyomizu-dera Temple").
+- Romanize every place name from its own Japanese reading (保津川 -> "Hozu River").
+  Never replace a name with a different, better-known place. If you are not sure
+  of a reading, keep the Japanese name.
 - Keep every price amount and condition. Write yen as "¥520".
 - "summary" is your own 1-2 sentence description of the event for a visitor.
   Do not copy the source text.
@@ -81,4 +84,78 @@ export async function translateEvent(
     temperature: 0.2,
   })) as { response?: unknown };
   return parseTranslation(out?.response);
+}
+
+export const TITLES_PER_CALL = 40;
+
+const TITLES_PROMPT = `You translate Kyoto event titles from Japanese to natural English.
+The input is a JSON object that maps an id to a Japanese title.
+Reply with one JSON object only, with the same ids, that maps each id to the English title.
+Rules:
+- Romanize every place name from its own Japanese reading (保津川 -> "Hozu River",
+  八瀬比叡山口駅 -> "Yase-Hieizanguchi Station"). Use the common English name when one
+  exists (清水寺 -> "Kiyomizu-dera Temple"). Never use a different, better-known place.
+- Romanize personal names (東 亮汰 -> "Azuma Ryota"). Never translate the meaning of a
+  name. If you do not know the reading of a name, keep it in Japanese.
+- Text already in English or romaji stays the same.
+- Translate the venue in 【】 and put it at the end in parentheses:
+  "かぼちゃ供養【矢田寺】" -> "Pumpkin Memorial Service (Yata-dera Temple)".
+- Translate only what the title says. Do not add or guess dates, years or meanings.`;
+
+// Names from the prompt's examples. The model sometimes copies one into an
+// unrelated title, so such a title is dropped and translated again later.
+const EXAMPLE_NAMES: [ja: string, en: string][] = [
+  ["保津", "Hozu"],
+  ["八瀬", "Yase"],
+  ["亮汰", "Azuma Ryota"],
+  ["矢田寺", "Yata-dera"],
+  ["清水寺", "Kiyomizu"],
+];
+
+export function leaksExample(titleJa: string, titleEn: string): boolean {
+  return EXAMPLE_NAMES.some(([ja, en]) => titleEn.includes(en) && !titleJa.includes(ja));
+}
+
+// Returns only the ids that came back with a usable title.
+export function parseTitles(raw: unknown, ids: number[]): Map<number, string> {
+  const out = new Map<number, string>();
+  let obj: unknown = raw;
+  if (typeof raw === "string") {
+    const m = /\{[\s\S]*\}/.exec(raw);
+    if (!m) return out;
+    try {
+      obj = JSON.parse(m[0]);
+    } catch {
+      return out;
+    }
+  }
+  if (!obj || typeof obj !== "object") return out;
+  const o = obj as Record<string, unknown>;
+  for (const id of ids) {
+    const title = str(o[String(id)]);
+    if (title && title.length <= 300) out.set(id, title);
+  }
+  return out;
+}
+
+export async function translateTitles(
+  ai: Ai,
+  model: string,
+  jobs: { event_id: number; title_ja: string }[],
+): Promise<Map<number, string>> {
+  const input = Object.fromEntries(jobs.map((j) => [j.event_id, j.title_ja]));
+  const out = (await ai.run(model as Parameters<Ai["run"]>[0], {
+    messages: [
+      { role: "system", content: TITLES_PROMPT },
+      { role: "user", content: JSON.stringify(input) },
+    ],
+    max_tokens: 2500,
+    temperature: 0.1,
+  })) as { response?: unknown };
+  const titles = parseTitles(out?.response, jobs.map((j) => j.event_id));
+  for (const j of jobs) {
+    const en = titles.get(j.event_id);
+    if (en && leaksExample(j.title_ja, en)) titles.delete(j.event_id);
+  }
+  return titles;
 }

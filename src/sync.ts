@@ -5,11 +5,13 @@ import {
   markEnrichFailed,
   pendingEvents,
   saveDetail,
+  saveTitles,
   saveTranslation,
   setMeta,
+  titlesToTranslate,
   upsertListItems,
 } from "./db";
-import { translateEvent } from "./enrich";
+import { TITLES_PER_CALL, translateEvent, translateTitles } from "./enrich";
 import { fetchEnTitles } from "./scrape/enApi";
 import { detailUrl, parseDetail } from "./scrape/jaDetail";
 import { listUrl, parseList, type ListItem } from "./scrape/jaList";
@@ -104,4 +106,28 @@ export async function processBatch(env: Env, now = new Date()): Promise<BatchRes
     }
   }
   return result;
+}
+
+// Title-only translation, so that every event shows an English title soon.
+// Each AI call translates TITLES_PER_CALL titles.
+export async function translateMissingTitles(
+  env: Env,
+  maxCalls: number,
+  now = new Date(),
+): Promise<{ translated: number; calls: number }> {
+  const jobs = await titlesToTranslate(env.DB, todayJst(now), maxCalls * TITLES_PER_CALL);
+  let translated = 0;
+  let calls = 0;
+  for (let i = 0; i < jobs.length; i += TITLES_PER_CALL) {
+    calls++;
+    try {
+      const chunk = jobs.slice(i, i + TITLES_PER_CALL);
+      const titles = await translateTitles(env.AI, env.TITLE_MODEL, chunk);
+      await saveTitles(env.DB, titles);
+      translated += titles.size;
+    } catch (e) {
+      console.error(`title batch ${calls}: ${(e as Error).message}`);
+    }
+  }
+  return { translated, calls };
 }

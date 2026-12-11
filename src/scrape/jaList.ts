@@ -9,6 +9,7 @@ export interface ListItem {
   dateTextJa: string | null;
   categoryJa: string | null;
   areasJa: string[];
+  imageUrl: string | null;
   listHash: string;
 }
 
@@ -77,6 +78,9 @@ export function parseList(html: string): ListPage {
       decodeEntities(a[1]).trim(),
     );
 
+    const img = /<img src="([^"]+)"/.exec(card);
+    const imageUrl = img ? new URL(decodeEntities(img[1]), JA_BASE).toString() : null;
+
     const listHash = hash(
       [titleJa, startDate, endDate, dateTextJa, categoryJa, areasJa.join(",")].join("|"),
     );
@@ -88,6 +92,7 @@ export function parseList(html: string): ListPage {
       dateTextJa,
       categoryJa,
       areasJa,
+      imageUrl,
       listHash,
     });
   }

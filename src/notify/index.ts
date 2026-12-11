@@ -1,5 +1,5 @@
 import { prefsOf } from "../auth/db";
-import { MAX_ENRICH_ATTEMPTS, type Env } from "../config";
+import { MAX_ENRICH_ATTEMPTS, withImages, type Env } from "../config";
 import { matchesPrefs } from "../filters";
 import {
   eventsEnding,
@@ -10,19 +10,68 @@ import {
   type EventRow,
 } from "../db";
 import { addDays, todayJst, weekdayJst } from "../util/date";
-import { discordMessages, sendDiscord } from "./discord";
-import { sendTelegram, telegramMessages } from "./telegram";
+import { escapeHtml } from "../util/html";
+import { discordPayloads, sendDiscord } from "./discord";
+import { sendTelegram, sendTelegramPhoto, telegramMessages } from "./telegram";
 
 const MAX_MESSAGES_PER_CHANNEL = 8;
+// Free plan: 50 subrequests per run. Each photo is one request, so all chats
+// share this budget.
+const PHOTO_BUDGET = 30;
+const MAX_PHOTOS_PER_CHAT = 10;
+
+interface BroadcastOptions {
+  // Send each event as a Telegram photo with a caption, when it has an image.
+  photos?: boolean;
+}
+
+async function sendToChat(
+  env: Env,
+  chatId: number,
+  header: string,
+  rows: EventRow[],
+  maxPhotos: number,
+): Promise<void> {
+  const withPhoto = rows.filter((r) => r.image_url).slice(0, maxPhotos);
+  const ids = new Set(withPhoto.map((r) => r.event_id));
+  const rest = rows.filter((r) => !ids.has(r.event_id));
+
+  if (withPhoto.length === 0) {
+    for (const m of telegramMessages(header, rows).slice(0, MAX_MESSAGES_PER_CHANNEL)) {
+      await sendTelegram(env, chatId, m);
+    }
+    return;
+  }
+  await sendTelegram(env, chatId, `<b>${escapeHtml(header)}</b>`);
+  for (const row of withPhoto) {
+    try {
+      await sendTelegramPhoto(env, chatId, row);
+    } catch (e) {
+      // Telegram could not load the image, so the event goes out as text.
+      console.error(`photo ${row.event_id}: ${(e as Error).message}`);
+      rest.unshift(row);
+    }
+  }
+  if (rest.length) {
+    const more = telegramMessages("More events", rest).slice(0, MAX_MESSAGES_PER_CHANNEL);
+    for (const m of more) await sendTelegram(env, chatId, m);
+  }
+}
 
 // Sends to every channel. Returns how many channels got the message.
-export async function broadcast(env: Env, header: string, rows: EventRow[]): Promise<number> {
+export async function broadcast(
+  env: Env,
+  header: string,
+  allRows: EventRow[],
+  options: BroadcastOptions = {},
+): Promise<number> {
+  const rows = withImages(env, allRows);
   let sent = 0;
   if (env.DISCORD_WEBHOOK_URL) {
     const url = env.DISCORD_WEBHOOK_URL;
     try {
-      for (const m of discordMessages(header, rows).slice(0, MAX_MESSAGES_PER_CHANNEL)) {
-        await sendDiscord(url, m);
+      for (const p of discordPayloads(header, rows).slice(0, MAX_MESSAGES_PER_CHANNEL)) {
+        await sendDiscord(url, p);
       }
       sent++;
     } catch (e) {
@@ -30,14 +79,16 @@ export async function broadcast(env: Env, header: string, rows: EventRow[]): Pro
     }
   }
   if (env.TELEGRAM_BOT_TOKEN) {
-    const token = env.TELEGRAM_BOT_TOKEN;
-    for (const chat of await telegramChats(env.DB)) {
+    const chats = await telegramChats(env.DB);
+    const perChat = options.photos
+      ? Math.min(MAX_PHOTOS_PER_CHAT, Math.floor(PHOTO_BUDGET / Math.max(1, chats.length)))
+      : 0;
+    for (const chat of chats) {
       const prefs = prefsOf({ ...chat, pref_free_only: chat.pref_free_only ?? 0 });
       const mine = rows.filter((r) => matchesPrefs(r, prefs));
       if (mine.length === 0) continue;
-      const messages = telegramMessages(header, mine).slice(0, MAX_MESSAGES_PER_CHANNEL);
       try {
-        for (const m of messages) await sendTelegram(env, chat.chat_id, m);
+        await sendToChat(env, chat.chat_id, header, mine, perChat);
         sent++;
       } catch (e) {
         console.error(`chat ${chat.chat_id}: ${(e as Error).message}`);
@@ -51,7 +102,8 @@ export async function notifyNew(env: Env, now = new Date()): Promise<number> {
   const today = todayJst(now);
   const rows = await unnotifiedEvents(env.DB, today, MAX_ENRICH_ATTEMPTS);
   if (rows.length === 0) return 0;
-  const sent = await broadcast(env, `🆕 ${rows.length} new Kyoto event(s)`, rows);
+  const header = `🆕 ${rows.length} new Kyoto event(s)`;
+  const sent = await broadcast(env, header, rows, { photos: true });
   if (sent > 0) {
     const ids = rows.map((r) => r.event_id);
     await markNotified(env.DB, ids, now.toISOString());

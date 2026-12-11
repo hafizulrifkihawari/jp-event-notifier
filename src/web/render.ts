@@ -22,7 +22,15 @@ a { color: var(--accent); }
 .muted { color: var(--muted); font-size: .9rem; }
 form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 12px 0; }
 select, button { font: inherit; padding: 4px 8px; }
-.card { border: 1px solid var(--line); border-radius: 8px; padding: 12px; margin: 10px 0; }
+.card { border: 1px solid var(--line); border-radius: 8px; padding: 12px; margin: 10px 0;
+  display: flex; gap: 12px; align-items: flex-start; }
+.card .text { flex: 1; min-width: 0; }
+.thumb { flex: none; width: 128px; height: 96px; border-radius: 6px; object-fit: cover;
+  background: var(--line); }
+@media (max-width: 520px) { .thumb { width: 88px; height: 66px; } }
+figure.hero { margin: 12px 0; }
+figure.hero img { width: 100%; max-height: 420px; object-fit: cover; border-radius: 8px; }
+figure.hero figcaption { font-size: .8rem; color: var(--muted); }
 .card h3 { margin: 0; font-size: 1.05rem; }
 .ja { color: var(--muted); font-size: .9rem; }
 .meta { margin: 6px 0; font-size: .92rem; }
@@ -78,6 +86,22 @@ Tourism Association). (MT) = machine translation. Check the official site before
 </html>`;
 }
 
+// Linked from ja.kyoto.travel, not copied. no-referrer keeps this site's URLs
+// out of the source site's logs.
+function image(r: EventRow, cls: string): string {
+  const src = safeUrl(r.image_url);
+  if (!src) return "";
+  return `<img class="${cls}" src="${e(src)}" alt="" loading="lazy" decoding="async"
+referrerpolicy="no-referrer">`;
+}
+
+function hero(r: EventRow): string {
+  if (!safeUrl(r.image_url)) return "";
+  return `<figure class="hero">${image(r, "")}
+<figcaption>Photo: <a href="${e(detailUrl(r.event_id))}" rel="noopener">ja.kyoto.travel</a>
+</figcaption></figure>`;
+}
+
 function card(r: EventRow): string {
   const mt = r.title_en_source === "mt" ? ' <span class="mt">(MT)</span>' : "";
   const titleEn = r.title_en ? `${e(r.title_en)}${mt}` : e(r.title_ja);
@@ -85,7 +109,12 @@ function card(r: EventRow): string {
   const price = priceLabel(r);
   const category = categoryEn(r.category_ja) ?? r.category_ja;
   const area = areasLabel(r.areas_ja);
+  const thumb = safeUrl(r.image_url)
+    ? `<a href="/event/${r.event_id}" tabindex="-1" aria-hidden="true">${image(r, "thumb")}</a>`
+    : "";
   return `<div class="card">
+${thumb}
+<div class="text">
 <h3><a href="/event/${r.event_id}">${titleEn}</a></h3>
 ${r.title_en ? `<div class="ja" lang="ja">${e(r.title_ja)}</div>` : ""}
 <div class="meta">📅 ${e(formatRange(r.start_date, r.end_date))}
@@ -94,6 +123,7 @@ ${venue ? ` · 📍 ${e(venue)}` : ""}${price ? ` · 💴 ${e(price)}` : ""}</di
     area ? `<span class="tag">${e(area)}</span>` : ""
   }</div>
 ${r.summary_en ? `<p>${e(r.summary_en)}</p>` : ""}
+</div>
 </div>`;
 }
 
@@ -161,6 +191,7 @@ export function renderEvent(r: EventRow, viewer: Viewer | null = null): string {
   const body = `<p><a href="/">← All events</a></p>
 <h1>${e(r.title_en ?? r.title_ja)}${e(mt)}</h1>
 <div class="ja" lang="ja">${e(r.title_ja)}</div>
+${hero(r)}
 ${r.summary_en ? `<p>${e(r.summary_en)} <span class="mt">(MT summary)</span></p>` : ""}
 <table>
 <tr><th></th><th>English</th><th>日本語</th></tr>

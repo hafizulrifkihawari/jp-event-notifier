@@ -9,8 +9,11 @@ export interface Env {
   DB: D1Database;
   AI: Ai;
   AI_MODEL: string;
+  TITLE_MODEL: string;
   LOOKAHEAD_DAYS: string;
   BATCH_SIZE: string;
+  // "false" hides every event image on the website and in messages.
+  SHOW_IMAGES?: string;
   TELEGRAM_BOT_TOKEN?: string;
   // The bot's username without "@". Used for the t.me link at registration.
   TELEGRAM_BOT_USERNAME?: string;
@@ -55,4 +58,10 @@ export function categoryEn(ja: string | null): string | null {
 
 export function areaEn(ja: string): string | null {
   return AREA_EN[ja] ?? null;
+}
+
+// Images are linked from ja.kyoto.travel, never copied.
+export function withImages<T extends { image_url: string | null }>(env: Env, rows: T[]): T[] {
+  if (env.SHOW_IMAGES !== "false") return rows;
+  return rows.map((r) => ({ ...r, image_url: null }));
 }

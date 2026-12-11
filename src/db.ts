@@ -29,6 +29,7 @@ export interface EventRow {
   phone: string | null;
   source_url_en: string | null;
   summary_en: string | null;
+  image_url: string | null;
   list_hash: string | null;
   detail_fetched_at: string | null;
   enriched_at: string | null;
@@ -55,15 +56,22 @@ export async function upsertListItems(
   const sql = `
     INSERT INTO events (
       event_id, title_ja, start_date, end_date, date_text_ja, category_ja, areas_ja,
-      list_hash, first_seen, last_seen, notified_at
-    ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?9, ?10)
+      list_hash, first_seen, last_seen, notified_at, image_url
+    ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?9, ?10, ?11)
     ON CONFLICT (event_id) DO UPDATE SET
+      title_en = CASE
+        WHEN events.title_ja = excluded.title_ja OR events.title_en_source = 'official'
+        THEN events.title_en ELSE NULL END,
+      title_en_source = CASE
+        WHEN events.title_ja = excluded.title_ja OR events.title_en_source = 'official'
+        THEN events.title_en_source ELSE NULL END,
       title_ja = excluded.title_ja,
       start_date = excluded.start_date,
       end_date = excluded.end_date,
       date_text_ja = excluded.date_text_ja,
       category_ja = excluded.category_ja,
       areas_ja = excluded.areas_ja,
+      image_url = excluded.image_url,
       last_seen = excluded.last_seen,
       detail_fetched_at = CASE WHEN events.list_hash = excluded.list_hash
         THEN events.detail_fetched_at ELSE NULL END,
@@ -86,6 +94,7 @@ export async function upsertListItems(
       i.listHash,
       now,
       notifiedAt,
+      i.imageUrl,
     ),
   );
   for (let i = 0; i < batch.length; i += 50) {
@@ -153,7 +162,8 @@ export async function saveDetail(
     .run();
 }
 
-// An official English title is never replaced by a machine translation.
+// The title comes from the title step (a larger model) or the official site.
+// This step only fills a title that is still missing.
 export async function saveTranslation(
   db: D1Database,
   eventId: number,
@@ -163,8 +173,8 @@ export async function saveTranslation(
   await db
     .prepare(
       `UPDATE events SET
-         title_en = CASE WHEN title_en_source = 'official' THEN title_en ELSE ?2 END,
-         title_en_source = CASE WHEN title_en_source = 'official' THEN 'official' ELSE 'mt' END,
+         title_en = COALESCE(title_en, ?2),
+         title_en_source = COALESCE(title_en_source, 'mt'),
          venue_en = ?3, hours_en = ?4, closed_en = ?5, access_en = ?6, price_en = ?7,
          summary_en = ?8, enriched_at = ?9
        WHERE event_id = ?1`,
@@ -302,4 +312,38 @@ export async function eventsEnding(
     .bind(from, to)
     .all<EventRow>();
   return results;
+}
+
+export interface TitleJob {
+  event_id: number;
+  title_ja: string;
+}
+
+// Events without any English title. Current and upcoming events go first.
+export async function titlesToTranslate(
+  db: D1Database,
+  today: string,
+  limit: number,
+): Promise<TitleJob[]> {
+  const { results } = await db
+    .prepare(
+      `SELECT event_id, title_ja FROM events
+       WHERE title_en IS NULL AND (end_date IS NULL OR end_date >= ?1)
+       ORDER BY start_date ASC LIMIT ?2`,
+    )
+    .bind(today, limit)
+    .all<TitleJob>();
+  return results;
+}
+
+// Never replaces a title that is already there.
+export async function saveTitles(db: D1Database, titles: Map<number, string>): Promise<void> {
+  const stmt = db.prepare(
+    `UPDATE events SET title_en = ?2, title_en_source = 'mt'
+     WHERE event_id = ?1 AND title_en IS NULL`,
+  );
+  const batch = [...titles].map(([id, title]) => stmt.bind(id, title));
+  for (let i = 0; i < batch.length; i += 50) {
+    await db.batch(batch.slice(i, i + 50));
+  }
 }

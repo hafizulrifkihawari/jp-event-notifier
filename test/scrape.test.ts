@@ -26,6 +26,12 @@ describe("parseList", () => {
     });
   });
 
+  it("reads the image as an absolute URL", () => {
+    expect(page.items[0].imageUrl).toBe("https://ja.kyoto.travel/resource/event/901-1.jpg");
+    expect(page.items[1].imageUrl).toBe("https://ja.kyoto.travel/resource/event/902-1.png");
+    expect(page.items[2].imageUrl).toBeNull();
+  });
+
   it("reads several areas and fills a missing end date", () => {
     expect(page.items[1].areasJa).toEqual(["哲学の道・岡崎", "祇園・清水寺"]);
     expect(page.items[2].endDate).toBe("2026-12-20");

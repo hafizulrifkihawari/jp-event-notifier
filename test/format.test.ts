@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 import type { EventRow } from "../src/db";
-import { parseTranslation } from "../src/enrich";
-import { discordMessages } from "../src/notify/discord";
+import { leaksExample, parseTitles, parseTranslation } from "../src/enrich";
+import { discordPayloads } from "../src/notify/discord";
 import { chunk, toLine } from "../src/notify/format";
-import { telegramMessages } from "../src/notify/telegram";
+import { photoCaption, telegramMessages } from "../src/notify/telegram";
 import { addDays, todayJst } from "../src/util/date";
 import { applyFilters, matchesPrefs } from "../src/filters";
-import { renderEvent } from "../src/web/render";
+import { renderEvent, renderHome } from "../src/web/render";
 
 function row(over: Partial<EventRow> = {}): EventRow {
   return {
@@ -34,6 +34,7 @@ function row(over: Partial<EventRow> = {}): EventRow {
     phone: "075-771-4334",
     source_url_en: null,
     summary_en: "A display of modern Kyoto lacquerware.",
+    image_url: "https://ja.kyoto.travel/resource/event/12541-1.jpg",
     list_hash: null,
     detail_fetched_at: null,
     enriched_at: null,
@@ -68,11 +69,31 @@ describe("messages", () => {
     expect(m).toContain("A &lt;b&gt; &amp; C");
   });
 
-  it("keeps each message under the limit", () => {
-    const rows = Array.from({ length: 60 }, (_, i) => row({ event_id: i }));
-    const messages = discordMessages("Header", rows);
-    expect(messages.length).toBeGreaterThan(1);
-    for (const m of messages) expect(m.length).toBeLessThanOrEqual(2000);
+  it("packs Discord embeds inside the limits, with a thumbnail", () => {
+    const rows = Array.from({ length: 25 }, (_, i) => row({ event_id: i }));
+    const payloads = discordPayloads("Header", rows);
+    expect(payloads).toHaveLength(3);
+    expect(payloads[0].content).toBe("## Header");
+    expect(payloads[1].content).toBeUndefined();
+    for (const p of payloads) {
+      expect(p.embeds!.length).toBeLessThanOrEqual(10);
+      const chars = p.embeds!.reduce((n, e) => n + e.title.length + e.description.length, 0);
+      expect(chars).toBeLessThanOrEqual(6000);
+    }
+    const first = payloads[0].embeds![0];
+    expect(first.thumbnail?.url).toBe("https://ja.kyoto.travel/resource/event/12541-1.jpg");
+    expect(first.url).toBe("https://ja.kyoto.travel/event/single.php?event_id=0");
+    expect(discordPayloads("H", [row({ image_url: null })])[0].embeds![0].thumbnail)
+      .toBeUndefined();
+  });
+
+  it("keeps a Telegram photo caption under 1,024 characters", () => {
+    const long = row({ summary_en: "<b>x</b> ".repeat(400) });
+    const caption = photoCaption(long);
+    expect(caption.length).toBeLessThanOrEqual(1024);
+    expect(caption.startsWith("<b>Collection Room")).toBe(true);
+    expect(caption).toContain('">Official site</a>');
+    expect(caption).not.toContain("<b>x</b>");
   });
 
   it("cuts a block that is longer than the limit", () => {
@@ -98,7 +119,41 @@ describe("parseTranslation", () => {
   });
 });
 
+describe("parseTitles", () => {
+  it("keeps only the requested ids with a title", () => {
+    const raw = 'Sure! {"1": "Hozu River Boat Ride", "2": "", "9": "extra"}';
+    const out = parseTitles(raw, [1, 2, 3]);
+    expect([...out]).toEqual([[1, "Hozu River Boat Ride"]]);
+  });
+
+  it("returns nothing for junk", () => {
+    expect(parseTitles("no json here", [1]).size).toBe(0);
+  });
+
+  it("spots a prompt example copied into an unrelated title", () => {
+    const ja = "大福梅の授与【北野天満宮】";
+    expect(leaksExample(ja, "Great Fortune Plum (Hozu River) (Kitano Tenmangu)")).toBe(true);
+    expect(leaksExample("保津川下り", "Hozu River Boat Ride")).toBe(false);
+  });
+});
+
 describe("render", () => {
+  it("shows a lazy thumbnail and the English title first", () => {
+    const page = renderHome([row()], [], { area: null, category: null, freeOnly: false },
+      "2026-12-12", 14, null);
+    expect(page).toContain('class="thumb" src="https://ja.kyoto.travel/resource/event/12541-1.jpg"');
+    expect(page).toContain('loading="lazy"');
+    expect(page).toContain('referrerpolicy="no-referrer"');
+    expect(page.indexOf("Collection Room")).toBeLessThan(page.indexOf("コレクションルーム"));
+  });
+
+  it("shows a large image with credit on the event page", () => {
+    const page = renderEvent(row());
+    expect(page).toContain('<figure class="hero">');
+    expect(page).toContain("Photo: <a");
+    expect(renderEvent(row({ image_url: null }))).not.toContain("<figure");
+  });
+
   it("filters by area, category and free", () => {
     const rows = [row(), row({ event_id: 2, areas_ja: "嵯峨・嵐山", is_free: 1 })];
     const byArea = { area: "嵯峨・嵐山", category: null, freeOnly: false };

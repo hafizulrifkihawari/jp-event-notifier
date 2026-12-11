@@ -5,6 +5,8 @@ import { formatRange } from "../util/date";
 
 export interface Line {
   title: string;
+  url: string;
+  imageUrl: string | null;
   body: string[];
   links: { label: string; url: string }[];
 }
@@ -50,7 +52,8 @@ export function toLine(row: EventRow): Line {
   const links = [{ label: "JA source", url: detailUrl(row.event_id) }];
   if (row.source_url_en) links.push({ label: "EN source", url: row.source_url_en });
   if (row.official_url) links.push({ label: "Official site", url: row.official_url });
-  return { title, body, links };
+  const url = row.source_url_en ?? detailUrl(row.event_id);
+  return { title, url, imageUrl: row.image_url, body, links };
 }
 
 // Splits blocks into messages under the channel's length limit.

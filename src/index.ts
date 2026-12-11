@@ -1,16 +1,19 @@
-import type { Env } from "./config";
+import { withImages, type Env } from "./config";
 import { handleAuth } from "./auth/routes";
 import { currentUser } from "./auth/session";
 import { eventsBetween, eventsStarting, getEvent, getMeta } from "./db";
 import { isMondayJst, notifyNew, weeklyDigest } from "./notify";
 import { sendDiscord } from "./notify/discord";
-import { processBatch, syncList } from "./sync";
+import { processBatch, syncList, translateMissingTitles } from "./sync";
 import { addDays, todayJst } from "./util/date";
 import { applyFilters, type Filters } from "./filters";
 import { handleTelegram } from "./telegram/bot";
 import { renderEvent, renderHome } from "./web/render";
 
 const SOON_DAYS = 14;
+// Free plan: 50 subrequests per run. The hourly run uses up to 3 here and
+// 2 for each event in the batch (BATCH_SIZE = 15).
+const TITLE_CALLS_PER_RUN = 3;
 
 const html = (body: string, status = 200) =>
   new Response(body, {
@@ -37,10 +40,12 @@ function filtersFrom(url: URL): Filters {
 
 async function homeData(env: Env, f: Filters) {
   const today = todayJst();
-  const now = applyFilters(await eventsBetween(env.DB, today, today), f);
+  const onNow = await eventsBetween(env.DB, today, today);
+  const now = withImages(env, applyFilters(onNow, f));
   const soonFrom = addDays(today, 1);
   const soonTo = addDays(today, SOON_DAYS);
-  const soon = applyFilters(await eventsStarting(env.DB, soonFrom, soonTo), f);
+  const starting = await eventsStarting(env.DB, soonFrom, soonTo);
+  const soon = withImages(env, applyFilters(starting, f));
   return { today, now, soon };
 }
 
@@ -53,9 +58,44 @@ async function handleAdmin(url: URL, req: Request, env: Env): Promise<Response> 
   const task = url.searchParams.get("task");
   if (task === "sync") return json(await syncList(env));
   if (task === "batch") return json(await processBatch(env));
+  if (task === "titles") return json(await translateMissingTitles(env, TITLE_CALLS_PER_RUN));
   if (task === "notify") return json({ notified: await notifyNew(env) });
   if (task === "digest") return json({ digest: await weeklyDigest(env) });
-  return json({ error: "task must be sync, batch, notify or digest" }, 400);
+  if (task === "webhook") return json(await setupTelegram(env, url.origin));
+  return json({ error: "task must be sync, batch, titles, notify, digest or webhook" }, 400);
+}
+
+// Points the bot at this Worker. The token stays inside the Worker.
+async function setupTelegram(env: Env, origin: string) {
+  if (!env.TELEGRAM_BOT_TOKEN || !env.TELEGRAM_WEBHOOK_SECRET) {
+    return { error: "Set TELEGRAM_BOT_TOKEN and TELEGRAM_WEBHOOK_SECRET first." };
+  }
+  const api = `${env.TELEGRAM_API_BASE || "https://api.telegram.org"}/bot${env.TELEGRAM_BOT_TOKEN}`;
+  const call = async (method: string, body: unknown) => {
+    const res = await fetch(`${api}/${method}`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    return res.json();
+  };
+  const webhook = await call("setWebhook", {
+    url: `${origin}/telegram/webhook`,
+    secret_token: env.TELEGRAM_WEBHOOK_SECRET,
+    allowed_updates: ["message"],
+    drop_pending_updates: true,
+  });
+  const commands = await call("setMyCommands", {
+    commands: [
+      { command: "start", description: "Get event alerts" },
+      { command: "now", description: "Events on today" },
+      { command: "week", description: "Events starting in the next 7 days" },
+      { command: "reset", description: "Reset your website password" },
+      { command: "stop", description: "Stop the alerts" },
+    ],
+  });
+  const me = (await call("getMe", {})) as { result?: { username?: string } };
+  return { webhook, commands, botUsername: me.result?.username ?? null };
 }
 
 export default {
@@ -84,7 +124,9 @@ export default {
     const m = /^\/event\/(\d+)$/.exec(path);
     if (m) {
       const row = await getEvent(env.DB, Number(m[1]));
-      return row ? html(renderEvent(row, viewer)) : html("<h1>Not found</h1>", 404);
+      if (!row) return html("<h1>Not found</h1>", 404);
+      const [shown] = withImages(env, [row]);
+      return html(renderEvent(shown, viewer));
     }
     return html("<h1>Not found</h1>", 404);
   },
@@ -103,6 +145,8 @@ export default {
         break;
       }
       case "30 * * * *":
+        const titles = await translateMissingTitles(env, TITLE_CALLS_PER_RUN);
+        console.log("titles", JSON.stringify(titles));
         console.log("batch", JSON.stringify(await processBatch(env)));
         break;
       case "0 23 * * *":
