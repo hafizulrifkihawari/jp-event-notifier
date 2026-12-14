@@ -2,7 +2,7 @@ import { AREA_EN, CATEGORY_EN, areaEn, categoryEn } from "../config";
 import type { EventRow } from "../db";
 import { areasLabel, priceLabel } from "../notify/format";
 import { detailUrl } from "../scrape/jaDetail";
-import { formatRange } from "../util/date";
+import { formatRange, todayJst } from "../util/date";
 import { escapeHtml as e } from "../util/html";
 
 const PAPER_NAME = "Kyoto Gazette";
@@ -395,7 +395,49 @@ td { width: 41%; white-space: pre-line; }
     border-bottom: 3px double var(--rule); padding-bottom: 10px; }
   .cover-extra { margin: 14px auto; background: var(--accent); color: var(--paper);
     font: 700 .8rem var(--serif); letter-spacing: .4em; padding: 4px 12px 4px 16px; }
-  .cover-head { font: 900 clamp(1.6rem, 3vw, 2.4rem)/1.1 var(--display); margin-top: 18px; }
+  .cover-head { font: 900 clamp(1.3rem, 2.3vw, 2rem)/1.1 var(--display); margin-top: 4px;
+    text-wrap: balance; display: -webkit-box; -webkit-box-orient: vertical;
+    -webkit-line-clamp: 4; overflow: hidden; flex: none; }
+  .cover-line { display: flex; justify-content: space-between; gap: 8px; flex: none;
+    font: 700 .6rem/1.3 var(--serif); letter-spacing: .14em; text-transform: uppercase;
+    border-bottom: 1px solid var(--rule); padding: 4px 0; }
+  .cover-extra { flex: none; }
+  .cover-deck { font: italic .82rem/1.35 var(--serif); color: var(--ink-soft); margin: 6px 0 0;
+    flex: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cover-photo { position: relative; flex: 1 1 0; min-height: 90px; max-height: 620px;
+    margin: 12px 0 0;
+    border: 1px solid var(--rule); padding: 3px; display: grid; place-items: center; }
+  .cover-photo img { position: absolute; inset: 3px; width: calc(100% - 6px);
+    height: calc(100% - 6px); object-fit: cover; filter: sepia(.18) saturate(.92); }
+  .cover-photo.gone img { display: none; }
+  .cover-photo .emblem { width: min(40%, 140px); opacity: .55; }
+  .cover-stamp { position: absolute; top: 14px; right: -6px; z-index: 1;
+    transform: rotate(8deg); font: 700 .78rem/1 var(--serif); letter-spacing: .18em;
+    text-transform: uppercase; padding: 6px 10px 5px; border: 2px solid var(--accent);
+    outline: 1px solid var(--accent); outline-offset: 2px; color: var(--accent);
+    background: #ecd9b2e6; }
+  .cover-stamp.on { background: var(--accent); color: var(--paper); outline-offset: -5px;
+    outline-color: var(--paper); }
+  .cover-facts { display: grid; grid-template-columns: repeat(4, 1fr); flex: none;
+    margin: 12px 0 0; border-top: 3px double var(--rule); border-bottom: 3px double var(--rule); }
+  .cover-facts div { padding: 5px 6px; border-right: 1px solid var(--hair); min-width: 0; }
+  .cover-facts div:last-child { border-right: 0; }
+  .cover-facts dt { font-size: .58rem; letter-spacing: .18em; text-transform: uppercase;
+    color: var(--muted); }
+  .cover-facts dd { margin: 2px 0 0; font: 700 .8rem/1.2 var(--display); overflow: hidden;
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+  .cover-teaser { flex: 0 1 auto; min-height: 4.2em; overflow: hidden; margin: 10px 0 0;
+    text-align: justify; hyphens: auto; font-size: .8rem; line-height: 1.4; columns: 2;
+    column-gap: 18px; column-rule: 1px solid var(--hair);
+    -webkit-mask-image: linear-gradient(#000 calc(100% - 1.4em), transparent);
+    mask-image: linear-gradient(#000 calc(100% - 1.4em), transparent); }
+  .cover-teaser p { margin: 0; }
+  .cover-teaser p::first-letter { font: 400 2.6em/.8 var(--fat); float: left;
+    margin: 4px 5px 0 0; }
+  .cover-more { flex: none; text-align: right; font: italic 700 .8rem var(--serif);
+    color: var(--accent); margin-top: 6px; }
+  .cover-orn { flex: none; margin-top: auto; padding-top: 8px; border-top: 1px solid var(--rule);
+    font-size: .8rem; letter-spacing: .4em; color: var(--ink-soft); }
 }
 /* Squeezed paper grain shows as lines, so a turning leaf has smooth paper. */
 .spread .back, .spread.turning .leaf-l .front { background: var(--paper-smooth); }
@@ -1507,7 +1549,37 @@ document.addEventListener("click", function (ev) {
   b.title = ja ? "Show the English translation" : "Show the original Japanese text";
 });`;
 
-function spread(r: EventRow, headingTag: "h1" | "h2"): string {
+function cover(r: EventRow, today: string, title: string): string {
+  const status: Status = r.start_date && r.start_date > today ? "soon" : "on";
+  const stampText = status === "on"
+    ? "On now"
+    : `Opens ${formatRange(r.start_date, null)}`;
+  const stamp = `<span class="cover-stamp ${status}">${e(stampText)}</span>`;
+  const areas = (r.areas_ja ?? "").split(",").filter(Boolean);
+  const facts = [
+    ["When", formatRange(r.start_date, r.end_date)],
+    ["Where", firstLine(r.venue_en ?? r.venue_ja)],
+    ["Admission", priceLabel(r)],
+    ["Area", areas.map((a) => areaEn(a) ?? a).join(", ")],
+  ]
+    .filter(([, v]) => v)
+    .map(([k, v]) => `<div><dt>${e(k as string)}</dt><dd>${e(v as string)}</dd></div>`)
+    .join("");
+  const teaser = excerpt(r.description_en, 1400) ?? r.summary_en ?? blurb(r);
+  return `<div class="cover-mast">${PAPER_NAME}</div>
+<div class="cover-line"><span>Kyoto</span><span>${e(shortDate(today))}</span>
+<span>Notice No. ${r.event_id}</span><span>${e(weekday(today))} edition</span></div>
+<div class="cover-extra">EXTRA</div>
+<div class="cover-head">${e(title)}</div>
+${r.title_en ? `<p class="cover-deck" lang="ja">${e(r.title_ja)}</p>` : ""}
+<figure class="cover-photo${photoUrl(r) ? "" : " gone"}">${EMBLEM}${image(r, "")}${stamp}</figure>
+${facts ? `<dl class="cover-facts">${facts}</dl>` : ""}
+<div class="cover-teaser"><p>${e(teaser)}</p></div>
+<div class="cover-more">Continued inside ▸</div>
+<div class="cover-orn">❧ ✦ ❧</div>`;
+}
+
+function spread(r: EventRow, headingTag: "h1" | "h2", today: string): string {
   const title = r.title_en ?? r.title_ja;
   const areas = (r.areas_ja ?? "").split(",").filter(Boolean);
   const areasEn = areas.map((a) => areaEn(a) ?? a).join(", ");
@@ -1544,9 +1616,7 @@ ${hero(r)}
 ${lede}
 </div>
 <div class="face back" aria-hidden="true">
-<div class="cover-mast">${PAPER_NAME}</div>
-<div class="cover-extra">EXTRA</div>
-<div class="cover-head">${e(title)}</div>
+${cover(r, today, title)}
 </div>
 <div class="leaf-shade" aria-hidden="true"></div>
 </div>
@@ -1611,6 +1681,7 @@ export function renderHome(
         `<template id="ev-${r.event_id}" data-title="${e(r.title_en ?? r.title_ja)}">${spread(
           r,
           "h2",
+          today,
         )}</template>`,
     )
     .join("\n");
@@ -1635,7 +1706,7 @@ ${pager(today)}`;
 export function renderEvent(r: EventRow, viewer: Viewer | null = null): string {
   const body = `<div class="standalone">
 <a class="back-link" href="/">← Back to the front page</a>
-${spread(r, "h1")}
+${spread(r, "h1", todayJst())}
 </div>`;
   const extra = `<script>document.documentElement.classList.add("js")</script>
 <script>${STORY_SCRIPT}</script>`;

@@ -152,7 +152,9 @@ describe("render", () => {
     const page = renderEvent(row());
     expect(page).toContain('<figure class="hero">');
     expect(page).toContain("Photo: <a");
-    expect(renderEvent(row({ image_url: null }))).not.toContain("<figure");
+    const noImage = renderEvent(row({ image_url: null }));
+    expect(noImage).not.toContain('<figure class="hero">');
+    expect(noImage).not.toContain("<img");
   });
 
   it("filters by area, category and free", () => {
