@@ -10,7 +10,7 @@ A Cloudflare Worker that collects Kyoto events, translates them to English, and 
 
 - Every day at 06:00 JST, it reads the event list on `ja.kyoto.travel` for the next 30 days. It also reads the official English titles from the `kyoto.travel` API.
 - Every hour, it translates up to 120 missing titles to English (40 for each AI call, with a larger model). Then it fetches up to 15 event detail pages, translates the details, and writes a short English summary.
-- Every day at 08:00 JST, it sends the new events to Telegram and Discord. Telegram gets each new event as a photo with a caption. Discord gets one card (embed) with a thumbnail for each event.
+- Every day at 08:00 JST, it sends the new events to Telegram and Discord. Telegram gets each event as its own message: a photo with a caption, or text if the event has no photo. Discord gets one card (embed) with a thumbnail for each event. One run sends at most approximately 35 Telegram messages in total, shared by all chats, to stay inside the free-plan limit. With one chat, that is 33 events. The other new events wait for the next run.
 - On Monday, it also sends "Starting this week" and "Last chance" digests.
 - The website has these pages:
   - `/` shows events on now and events starting in the next 14 days in one list, as the pages of a newspaper. A tag on each event tells whether it is on now or when it opens. You can filter by text, area, category, and free events.
@@ -26,7 +26,7 @@ The tool stores facts only: dates, venue, price, and links. It does not store th
 
 | Limit | How the tool stays inside it |
 |---|---|
-| 50 subrequests per run | 15 events per batch. Each event uses 1 fetch and 1 AI call. |
+| 50 subrequests per run | 15 events per batch. Each event uses 1 fetch and 1 AI call. Each Telegram message is 1 subrequest, so a notification run sends at most approximately 35. |
 | 10,000 Workers AI neurons per day | Only new or changed events are translated. Details use a small model (approximately 15–20 neurons for each event). Titles use a larger model, 40 for each call (approximately 300 neurons for each call, or approximately 2,600 for all 325 titles one time). |
 | D1: 5 GB, 5M row reads per day | Approximately 400 rows. |
 

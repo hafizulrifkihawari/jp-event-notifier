@@ -1,9 +1,12 @@
 import { RESET_TOKEN_MINUTES, consumeToken, findUserByChat, issueToken, linkTelegram, peekToken } from "../auth/db";
-import type { Env } from "../config";
+import { withImages, type Env } from "../config";
 import { addTelegramChat, eventsBetween, eventsStarting, removeTelegramChat } from "../db";
-import { sendTelegram, telegramMessages } from "../notify/telegram";
+import { sendEvents, sendTelegram } from "../notify/telegram";
 import { addDays, todayJst } from "../util/date";
 import { escapeHtml } from "../util/html";
+
+// A command is one webhook call, so it stays far below the 50 subrequest limit.
+const COMMAND_EVENTS = 8;
 
 const HELP = [
   "Kyoto event notifier (Kyoto only for now)",
@@ -78,7 +81,9 @@ async function handleCommand(env: Env, chatId: number, text: string, origin: str
       const header = command === "/now"
         ? `On now in Kyoto (${rows.length})`
         : `Starting in the next 7 days (${rows.length})`;
-      for (const m of telegramMessages(header, rows).slice(0, 5)) await reply(m);
+      await sendEvents(env, chatId, header, withImages(env, rows), COMMAND_EVENTS, {
+        more: `<a href="${escapeHtml(origin)}/">See them all on the website</a>`,
+      });
       return;
     }
     default:

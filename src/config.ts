@@ -22,6 +22,8 @@ export interface Env {
   TELEGRAM_WEBHOOK_SECRET?: string;
   DISCORD_WEBHOOK_URL?: string;
   ADMIN_TOKEN?: string;
+  // The address of this website, without a trailing slash. Messages link to its event pages.
+  SITE_URL?: string;
 }
 
 export const CATEGORY_EN: Record<string, string> = {

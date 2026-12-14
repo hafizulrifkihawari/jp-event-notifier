@@ -21,8 +21,8 @@ export interface DiscordPayload {
 
 const cut = (s: string, max: number) => (s.length > max ? `${s.slice(0, max - 1)}…` : s);
 
-export function toEmbed(row: EventRow): DiscordEmbed {
-  const l = toLine(row);
+export function toEmbed(row: EventRow, siteUrl?: string): DiscordEmbed {
+  const l = toLine(row, siteUrl);
   const links = l.links.map((k) => `[${k.label}](${k.url})`).join(" | ");
   const text = cut(l.body.join("\n"), DESCRIPTION_MAX - links.length - 1);
   const embed: DiscordEmbed = {
@@ -38,11 +38,15 @@ export function toEmbed(row: EventRow): DiscordEmbed {
 const size = (e: DiscordEmbed) => e.title.length + e.description.length;
 
 // One embed for each event. The header goes with the first message only.
-export function discordPayloads(header: string, rows: EventRow[]): DiscordPayload[] {
+export function discordPayloads(
+  header: string,
+  rows: EventRow[],
+  siteUrl?: string,
+): DiscordPayload[] {
   const out: DiscordPayload[] = [];
   let embeds: DiscordEmbed[] = [];
   let chars = 0;
-  for (const embed of rows.map(toEmbed)) {
+  for (const embed of rows.map((r) => toEmbed(r, siteUrl))) {
     if (embeds.length === EMBEDS_PER_MESSAGE || chars + size(embed) > CHARS_PER_MESSAGE) {
       out.push({ embeds });
       embeds = [];

@@ -1,9 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { EventRow } from "../src/db";
 import { cleanDescription, leaksExample, parseTitles, parseTranslation } from "../src/enrich";
 import { discordPayloads } from "../src/notify/discord";
-import { chunk, toLine } from "../src/notify/format";
-import { photoCaption, telegramMessages } from "../src/notify/telegram";
+import { hasPhoto, toLine } from "../src/notify/format";
+import { eventText, photoCaption, sendEvents } from "../src/notify/telegram";
 import { addDays, nearestFirst, todayJst } from "../src/util/date";
 import { applyFilters, matchesPrefs } from "../src/filters";
 import { blurb, excerpt, renderEvent, renderHome, story } from "../src/web/render";
@@ -67,8 +67,7 @@ describe("toLine", () => {
 
 describe("messages", () => {
   it("escapes HTML for Telegram", () => {
-    const [m] = telegramMessages("Hi", [row({ title_en: "A <b> & C" })]);
-    expect(m).toContain("A &lt;b&gt; &amp; C");
+    expect(eventText(row({ title_en: "A <b> & C" }))).toContain("A &lt;b&gt; &amp; C");
   });
 
   it("packs Discord embeds inside the limits, with a thumbnail", () => {
@@ -98,9 +97,55 @@ describe("messages", () => {
     expect(caption).not.toContain("<b>x</b>");
   });
 
-  it("cuts a block that is longer than the limit", () => {
-    const out = chunk("", ["x".repeat(50)], 20);
-    expect(out[0].length).toBeLessThanOrEqual(20);
+  it("links each event to its page on the website", () => {
+    const site = "https://example.workers.dev";
+    const page = `${site}/event/12541`;
+    expect(toLine(row(), site).links[0]).toEqual({ label: "Details", url: page });
+    expect(toLine(row()).links[0].label).toBe("JA source");
+    expect(photoCaption(row(), site)).toContain(`<a href="${page}">Details</a>`);
+    expect(eventText(row(), site)).toContain(`<a href="${page}">Details</a>`);
+    const [first] = discordPayloads("H", [row()], site)[0].embeds!;
+    expect(first.url).toBe(page);
+    expect(first.description).toContain(`[Details](${page})`);
+  });
+
+  it("ignores the placeholder picture", () => {
+    expect(hasPhoto(row())).toBe(true);
+    expect(hasPhoto(row({ image_url: null }))).toBe(false);
+    const placeholder = "https://ja.kyoto.travel/resource/common/noimage.jpg";
+    expect(hasPhoto(row({ image_url: placeholder }))).toBe(false);
+  });
+
+  it("sends each event as its own Telegram message", async () => {
+    const calls: { method: string; body: Record<string, unknown> }[] = [];
+    vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
+      const method = url.split("/").pop() as string;
+      const body = JSON.parse(init.body as string);
+      calls.push({ method, body });
+      return method === "sendPhoto" && body.photo.includes("broken")
+        ? new Response("bad image", { status: 400 })
+        : new Response("{}");
+    });
+    const env = { TELEGRAM_BOT_TOKEN: "t", TELEGRAM_API_BASE: "https://tg.test" } as never;
+    const rows = [
+      row({ event_id: 1 }),
+      row({ event_id: 2, image_url: null }),
+      row({ event_id: 3, image_url: "https://ja.kyoto.travel/broken.jpg" }),
+      row({ event_id: 4 }),
+    ];
+    await sendEvents(env, 7, "Header", rows, 3, { gapMs: 0, more: "<b>site</b>" });
+    vi.unstubAllGlobals();
+    expect(calls.map((c) => c.method)).toEqual([
+      "sendMessage", // header
+      "sendPhoto", // event 1
+      "sendMessage", // event 2 has no photo
+      "sendPhoto", // event 3: Telegram cannot load the image
+      "sendMessage", // event 3 as text
+      "sendMessage", // "and 1 more"
+    ]);
+    expect(calls[1].body.photo).toBe(rows[0].image_url);
+    expect(calls[4].body.text).toContain("Collection Room");
+    expect(calls[5].body.text).toBe("…and 1 more. <b>site</b>");
   });
 });
 

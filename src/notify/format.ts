@@ -31,7 +31,7 @@ export function priceLabel(row: EventRow): string | null {
 }
 
 // One event in a message. Machine-translated titles are marked "(MT)".
-export function toLine(row: EventRow): Line {
+export function toLine(row: EventRow, siteUrl?: string): Line {
   const mt = row.title_en_source === "mt" ? " (MT)" : "";
   const title = row.title_en ? `${row.title_en}${mt}` : row.title_ja;
   const body: string[] = [];
@@ -49,26 +49,16 @@ export function toLine(row: EventRow): Line {
   if (category) body.push(`🏷️ ${category}`);
   if (row.summary_en) body.push(row.summary_en);
 
-  const links = [{ label: "JA source", url: detailUrl(row.event_id) }];
+  const links: { label: string; url: string }[] = [];
+  if (siteUrl) links.push({ label: "Details", url: `${siteUrl}/event/${row.event_id}` });
+  links.push({ label: "JA source", url: detailUrl(row.event_id) });
   if (row.source_url_en) links.push({ label: "EN source", url: row.source_url_en });
   if (row.official_url) links.push({ label: "Official site", url: row.official_url });
-  const url = row.source_url_en ?? detailUrl(row.event_id);
+  const url = siteUrl ? links[0].url : (row.source_url_en ?? detailUrl(row.event_id));
   return { title, url, imageUrl: row.image_url, body, links };
 }
 
-// Splits blocks into messages under the channel's length limit.
-export function chunk(header: string, blocks: string[], limit: number): string[] {
-  const out: string[] = [];
-  let current = header;
-  for (const block of blocks) {
-    const piece = block.length > limit - 10 ? `${block.slice(0, limit - 11)}…` : block;
-    if (current.length + piece.length + 2 > limit) {
-      out.push(current);
-      current = piece;
-    } else {
-      current = current ? `${current}\n\n${piece}` : piece;
-    }
-  }
-  if (current) out.push(current);
-  return out;
+// ja.kyoto.travel serves a placeholder picture for events without a photo.
+export function hasPhoto(row: Pick<EventRow, "image_url">): boolean {
+  return !!row.image_url && !/\/noimage[^/]*$/i.test(row.image_url);
 }

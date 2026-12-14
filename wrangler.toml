@@ -26,7 +26,7 @@ binding = "AI"
 
 [vars]
 # Your bot's username, without "@". Registration links to https://t.me/<name>.
-TELEGRAM_BOT_USERNAME = "replace_with_your_bot"
+TELEGRAM_BOT_USERNAME = "KyoEventBot"
 AI_MODEL = "@cf/meta/llama-3.1-8b-instruct-fast"
 # Titles are short, so a larger model that knows Japanese names better is affordable.
 TITLE_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
@@ -34,5 +34,7 @@ TITLE_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
 LOOKAHEAD_DAYS = "30"
 # Free plan: 50 subrequests per run. Each event uses 1 fetch and 2 AI calls.
 BATCH_SIZE = "15"
+# The address of the website. Telegram and Discord messages link to its event pages.
+SITE_URL = "https://kyoto-event-notifier.psi-pocket.workers.dev"
 # Event images are linked from ja.kyoto.travel, not copied. "false" hides them.
 SHOW_IMAGES = "true"
