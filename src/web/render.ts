@@ -385,6 +385,8 @@ td { width: 41%; white-space: pre-line; }
 @media (min-width: 860px) {
   .spread { display: grid; grid-template-columns: 1fr 1fr; }
   .leaf-l { z-index: 2; transform-style: preserve-3d; transform-origin: right center; }
+  .spread.measure { align-items: start; }
+  .spread.measure .leaf-l .front { height: auto; }
   .leaf-l .front { height: 100%; backface-visibility: hidden;
     box-shadow: inset -28px 0 32px -26px #0007, 0 18px 40px #0006; }
   .leaf-r.page { box-shadow: inset 28px 0 32px -26px #0007, 0 18px 40px #0006; }
@@ -1086,6 +1088,7 @@ const SCRIPT = `
     current = { id: id, link: link };
     slot.replaceChildren(tpl.content.cloneNode(true));
     reader.hidden = false;
+    if (window.gazetteBalance) window.gazetteBalance(slot.querySelector(".spread"));
     reader.scrollTop = 0;
     document.body.classList.add("reading");
     if (main) main.inert = true;
@@ -1547,7 +1550,55 @@ document.addEventListener("click", function (ev) {
   b.setAttribute("aria-pressed", String(ja));
   b.textContent = ja ? "文A English" : "文A 日本語";
   b.title = ja ? "Show the English translation" : "Show the original Japanese text";
-});`;
+  window.gazetteBalance(b.closest(".spread"));
+});
+
+// The facts box and the full story can sit on either page. Each layout is
+// measured, and the one with the most even page heights wins. On narrow
+// screens the pages stack, so all of it stays on the right page.
+window.gazetteBalance = function (spread) {
+  if (!spread) return;
+  var front = spread.querySelector(".leaf-l .front");
+  var right = spread.querySelector(".leaf-r");
+  var folio = right && right.querySelector(":scope > .folio");
+  if (!front || !folio) return;
+  var blocks = [spread.querySelector(".glance"), spread.querySelector(".story-box")]
+    .filter(Boolean);
+  function place(mask) {
+    var anchor = folio;
+    blocks.forEach(function (b, i) {
+      if (mask & (1 << i)) {
+        front.append(b);
+      } else {
+        anchor.after(b);
+        anchor = b;
+      }
+    });
+  }
+  if (!matchMedia("(min-width: 860px)").matches) { place(0); return; }
+  spread.classList.add("measure");
+  var best = 0;
+  var bestGap = Infinity;
+  for (var mask = 0; mask < 1 << blocks.length; mask++) {
+    place(mask);
+    var gap = Math.abs(front.offsetHeight - right.offsetHeight);
+    if (gap < bestGap - 24) { best = mask; bestGap = gap; }
+  }
+  place(best);
+  spread.classList.remove("measure");
+};
+
+(function () {
+  var t = 0;
+  function all() {
+    document.querySelectorAll(".spread").forEach(window.gazetteBalance);
+  }
+  all();
+  addEventListener("resize", function () {
+    clearTimeout(t);
+    t = setTimeout(all, 150);
+  });
+})();`;
 
 function cover(r: EventRow, today: string, title: string): string {
   const status: Status = r.start_date && r.start_date > today ? "soon" : "on";
