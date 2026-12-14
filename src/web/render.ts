@@ -5,7 +5,7 @@ import { detailUrl } from "../scrape/jaDetail";
 import { formatRange } from "../util/date";
 import { escapeHtml as e } from "../util/html";
 
-const PAPER_NAME = "The Kyoto Event Gazette";
+const PAPER_NAME = "Kyoto Gazette";
 
 // Only http(s) links reach an href.
 function safeUrl(url: string | null): string | null {
@@ -115,11 +115,9 @@ button { background: var(--ink); color: var(--paper); border: 0; padding: 6px 14
 button:hover { background: var(--accent); }
 
 /* Sections */
-.section-head { display: grid; grid-template-columns: auto 1fr auto; align-items: center;
+.section-head { display: grid; grid-template-columns: 1fr auto; align-items: center;
   gap: 14px; margin: 0 0 14px; font-size: clamp(1.4rem, 3vw, 2rem); text-transform: uppercase;
   letter-spacing: .04em; }
-.section-head .tab { background: var(--ink); color: var(--paper); font: 700 .7rem var(--serif);
-  letter-spacing: .2em; padding: 6px 10px; }
 .section-head .count { font: italic 400 .9rem var(--serif); text-transform: none;
   color: var(--muted); letter-spacing: 0; }
 .section-head .title { border-bottom: 2px solid var(--rule); padding-bottom: 4px; }
@@ -158,6 +156,11 @@ button:hover { background: var(--accent); }
   padding: 2px 0; margin: 3px 0 4px; white-space: nowrap; overflow: hidden;
   text-overflow: ellipsis; }
 .byline b { font-weight: 700; }
+.kicker .tag { display: inline-block; font: 700 .5rem/1 var(--serif); letter-spacing: .12em;
+  padding: 2px 4px 1px; margin-right: 5px; border: 1px solid currentColor;
+  vertical-align: 1px; }
+.kicker .tag.on { background: var(--accent); border-color: var(--accent); color: var(--paper); }
+.kicker .tag.soon { color: var(--accent); }
 .lede { margin: 0; text-align: justify; hyphens: auto; }
 .rubric .lede { font-size: .76rem; line-height: 1.38; }
 .rubric .lede:not(.auto)::first-letter { font: 400 2.4em/.8 var(--fat); float: left;
@@ -238,24 +241,17 @@ html.js body.home nav a { color: #ead9b5; }
   background: linear-gradient(90deg, #5a3a1a12, transparent 12%, transparent 88%, #5a3a1a14); }
 .turn-shade { position: absolute; inset: 0; z-index: 5; pointer-events: none;
   background: linear-gradient(90deg, #1a0f0599, #1a0f0533 45%, transparent 80%); }
-/* The curling page: nested strips, each one hinged on the right edge of the one before */
-.curl { position: absolute; inset: 0; z-index: 3; transform-style: preserve-3d;
-  pointer-events: none; }
-.strip { position: absolute; top: 0; height: 100%; transform-style: preserve-3d;
-  transform-origin: left center; }
-.strip-face { position: absolute; top: 0; left: -1px; bottom: 0; width: calc(100% + 2px);
-  overflow: hidden; backface-visibility: hidden; }
-.strip-face > .sheet { position: absolute; top: 0; box-shadow: var(--aged);
-  background: var(--paper-smooth); isolation: isolate; }
-.strip-grain { position: absolute; inset: 0; z-index: -1; background: var(--noise); }
-.strip-back { transform: rotateY(180deg); background: var(--paper-smooth); box-shadow: var(--aged); }
-.strip-lit { position: absolute; inset: 0; z-index: 6; }
+/* The page turn: a moving fold line. The folded part is one smooth sheet. */
+.fold-wrap { position: absolute; inset: 0; z-index: 4; pointer-events: none; overflow: hidden;
+  filter: drop-shadow(-5px 2px 8px rgba(20, 12, 4, .35)); }
+.fold-flap { position: absolute; inset: 0; overflow: hidden; }
+.fold-cast { position: absolute; inset: 0; z-index: 2; pointer-events: none; overflow: hidden; }
+.fold-in { position: absolute; }
+.fold-l { transform-origin: right center; }
+.fold-r { transform-origin: left center; }
 .sheet-head { display: flex; justify-content: space-between; gap: 10px; align-items: baseline;
   font: 700 .62rem/1.3 var(--serif); letter-spacing: .14em; text-transform: uppercase;
   border-bottom: 3px double var(--rule); padding-bottom: 4px; }
-.sheet-head .sh-sec { font: 400 .95rem/1 var(--fat); letter-spacing: .04em; }
-@media (max-width: 640px) { .sheet-head .sh-side { display: none; }
-  .sheet-head { justify-content: center; } }
 .cols { flex: 1; min-height: 0; display: flex; margin-top: 6px; }
 .box { min-width: 0; min-height: 0; display: flex; }
 .box.row { flex-direction: row; }
@@ -297,13 +293,8 @@ html.js body.home nav a { color: #ead9b5; }
 .pager .ghost { background: transparent; color: #ead9b5; border: 1px solid #ead9b580;
   padding: 4px 10px; }
 .pager .ghost:hover { background: var(--paper); color: var(--ink); }
-.pager .jumps { display: flex; gap: 6px; }
-.pager .jumps button { background: transparent; color: #ead9b5; border: 1px solid #ead9b580;
-  padding: 4px 10px; }
-.pager .jumps button[aria-current="true"] { background: var(--paper); color: var(--ink); }
 .filter-toggle.on { background: var(--accent); color: var(--paper); border-color: var(--accent); }
 @media (max-width: 640px) {
-  .pager .jumps { display: none; }
   .pager .where { font-size: .68rem; letter-spacing: .08em; }
   .sheet-foot { grid-template-columns: 1fr auto; }
   .sheet-foot .orn { display: none; }
@@ -456,7 +447,6 @@ const PAPER_SCRIPT = `
   var prev = paper.querySelector(".turn.prev");
   var first = paper.querySelector(".turn.first");
   var next = paper.querySelector(".turn.next");
-  var jumps = [].slice.call(paper.querySelectorAll("[data-jump]"));
   var panel = document.getElementById("filter-panel");
   var toggle = paper.querySelector(".filter-toggle");
   var fText = document.getElementById("fp-text");
@@ -474,7 +464,6 @@ const PAPER_SCRIPT = `
   var pools = [].slice.call(document.querySelectorAll(".pool"));
   var sections = pools.map(function (p) {
     return {
-      key: p.dataset.section,
       title: p.dataset.title,
       note: p.dataset.note,
       empty: p.querySelector(".empty"),
@@ -495,11 +484,9 @@ const PAPER_SCRIPT = `
     return n;
   }
 
-  function head(sec, first) {
+  function head() {
     var h = el("div", "sheet-head");
-    var title = "Section " + sec.key + " · " + sec.title + (first ? "" : " (continued)");
-    h.append(el("span", "sh-side", paperName), el("span", "sh-sec", title),
-      el("span", "sh-side", paperDate));
+    h.append(el("span", "sh-side", paperName), el("span", "sh-side", paperDate));
     return h;
   }
 
@@ -634,19 +621,17 @@ const PAPER_SCRIPT = `
     adNo = 0;
     sections.forEach(function (sec) {
       var i = 0;
-      var first = true;
       do {
         var leaf = el("div", "page-leaf");
         var sheet = el("section", "sheet");
         leaf.append(sheet, el("div", "pl-back"));
-        leaf.dataset.section = sec.key;
         sheet.setAttribute("aria-label", "Page " + (leaves.length + 1));
         if (!leaves.length) {
           if (masthead) sheet.append(masthead);
           sheet.append(el("div", "sec-ribbon",
-            "❧ Section " + sec.key + " · " + sec.title + " · " + sec.note + " ❧"));
+            "❧ " + sec.title + " · " + sec.note + " ❧"));
         } else {
-          sheet.append(head(sec, first));
+          sheet.append(head());
         }
         var cols = el("div", "cols");
         sheet.append(cols, foot(leaves.length + 1));
@@ -663,7 +648,6 @@ const PAPER_SCRIPT = `
           lay(tpl, cols, assign(list, chunk), 0);
         }
         i += chunk.length;
-        first = false;
       } while (i < sec.items.length);
     });
     var at = keep ? leaves.indexOf(keep.closest(".page-leaf")) : 0;
@@ -674,92 +658,80 @@ const PAPER_SCRIPT = `
   }
 
   function update() {
-    var l = leaves[cur];
     where.textContent = innerWidth < 640
       ? (cur + 1) + " / " + leaves.length
-      : "Page " + (cur + 1) + " of " + leaves.length + (l ? " · Section " + l.dataset.section : "");
+      : "Page " + (cur + 1) + " of " + leaves.length;
     prev.disabled = cur <= 0;
     first.disabled = cur <= 0;
     next.disabled = cur >= leaves.length - 1;
-    jumps.forEach(function (b) {
-      var on = l && b.dataset.jump === l.dataset.section;
-      b.setAttribute("aria-current", on ? "true" : "false");
-    });
   }
 
-  // The turning page bends like paper. It is cut into strips joined like hinges,
-  // and the strips near the free edge turn first, so the edge leads the curl.
-  // Each strip shows its part of a copy of the page, so the print bends too.
-  function curl(leaf) {
-    var sheet = leaf.querySelector(".sheet");
-    var Wd = leaf.clientWidth;
-    var Hd = leaf.clientHeight;
-    var n = Wd < 700 ? 12 : 22;
-    var w = Wd / n;
-    var root = el("div", "curl");
-    root.setAttribute("aria-hidden", "true");
-    var parent = root;
-    var parts = [];
-    for (var i = 0; i < n; i++) {
-      var strip = el("div", "strip");
-      strip.style.width = w + "px";
-      strip.style.left = (i === 0 ? 0 : w) + "px";
-      var front = el("div", "strip-face");
-      var copy = sheet.cloneNode(true);
-      // The face starts 1px left of the strip, to cover the seam. The copy moves
-      // back by 1px, so that it lines up with the page under it.
-      copy.style.cssText = "left:" + (1 - i * w) + "px;width:" + Wd + "px;height:" + Hd + "px";
-      var grain = el("div", "strip-grain");
-      copy.prepend(grain);
-      var frontLit = el("div", "strip-lit");
-      front.append(copy, frontLit);
-      var back = el("div", "strip-face strip-back");
-      var backLit = el("div", "strip-lit");
-      back.append(backLit);
-      strip.append(front, back);
-      parent.append(strip);
-      parent = strip;
-      parts.push({ strip: strip, front: frontLit, back: backLit, grain: grain });
-    }
-    return { root: root, parts: parts };
-  }
-
+  // A page turn is a fold line that moves across the paper. The page in front
+  // is cut along the line. The part past the line lies folded back over the page
+  // as one smooth sheet. No copies or strips, so nothing shows as lines.
   function smooth(x) {
     return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
   }
 
-  // Draws the curl at progress p: 0 is flat, 1 is turned over. The light on
-  // each strip runs from its own angle to the next strip's, so no strip edge shows.
-  // The page fades out at the end, as it would leave the reader's view.
-  function bend(c, p) {
-    var n = c.parts.length;
-    var lead = 1.1;
-    var angles = [];
-    for (var i = 0; i <= n; i++) {
-      var k = Math.min(i, n - 1);
-      var q = p * (1 + lead) - lead * (n - 1 - k) / (n - 1);
-      angles.push(-180 * smooth(Math.max(0, Math.min(1, q))));
-    }
-    function shadeAt(a, max) {
-      var d = Math.pow(Math.sin((-a * Math.PI) / 180), 1.4) * max;
-      return "rgba(26,15,5," + d.toFixed(3) + ")";
-    }
-    c.parts.forEach(function (part, j) {
-      var a = angles[j];
-      part.strip.style.transform = "rotateY(" + (a - (j ? angles[j - 1] : 0)) + "deg)";
-      var b = angles[j + 1];
-      part.front.style.background = "linear-gradient(90deg," + shadeAt(a, 0.55) + "," +
-        shadeAt(b, 0.55) + ")";
-      part.back.style.background = "linear-gradient(270deg," + shadeAt(a, 0.4) + "," +
-        shadeAt(b, 0.4) + ")";
-      var flat = Math.max(0, Math.cos((a * Math.PI) / 180));
-      part.grain.style.opacity = (flat * flat * flat).toFixed(3);
-    });
-    c.root.style.opacity = p < 0.72 ? "1" : Math.max(0, 1 - (p - 0.72) / 0.28).toFixed(3);
+  // An element whose right edge (side "l") or left edge (side "r") lies on the
+  // fold line, so a plain horizontal gradient in it runs across the fold.
+  function onFold(cls, side) {
+    var box = el("div", cls);
+    var inner = el("div", "fold-in fold-" + side);
+    box.append(inner);
+    return { box: box, inner: inner };
   }
 
-  // Forward: the current page curls over to the left and shows the target
-  // under it. Back: the target page curls back in from the left.
+  function placeOnFold(part, mx, my, angle, size) {
+    var s = part.inner.style;
+    s.width = size + "px";
+    s.height = 2 * size + "px";
+    s.top = my - size + "px";
+    s.left = (part.inner.classList.contains("fold-l") ? mx - size : mx) + "px";
+    s.transform = "rotate(" + angle + "rad)";
+  }
+
+  // Draws the turn at progress p: 0 is flat, 1 is turned over.
+  function drawFold(f, p) {
+    var W = f.W, H = f.H;
+    var e = smooth(p);
+    var x = W * (1 - e);
+    // The bottom corner leads a little, most of all in the middle of the turn.
+    var tilt = Math.min(H * 0.14 * Math.sin(Math.PI * p), x, W - x);
+    var xt = x + tilt, xb = x - tilt;
+    var mx = x, my = H / 2;
+    var len = Math.hypot(xb - xt, H);
+    var nx = H / len, ny = -(xb - xt) / len;
+    function mirror(px, py) {
+      var d = (px - mx) * nx + (py - my) * ny;
+      return [px - 2 * d * nx, py - 2 * d * ny];
+    }
+    var c1 = mirror(W, 0), c2 = mirror(W, H);
+    function pt(a, b) { return a.toFixed(1) + "px " + b.toFixed(1) + "px"; }
+    f.top.style.clipPath = "polygon(0 0," + pt(xt, 0) + "," + pt(xb, H) + ",0 " + H + "px)";
+    f.flap.box.style.clipPath = "polygon(" + pt(xt, 0) + "," + pt(c1[0], c1[1]) + "," +
+      pt(c2[0], c2[1]) + "," + pt(xb, H) + ")";
+    var angle = Math.atan2(xt - xb, H);
+    var size = W + H;
+    placeOnFold(f.flap, mx, my, angle, size);
+    placeOnFold(f.cast, mx, my, angle, size);
+    // Light on the folded part: dark at the fold, a soft highlight where it
+    // curves, lighter at its free edge.
+    var wf = Math.max(1, W - x);
+    f.flap.inner.style.background =
+      "linear-gradient(270deg, rgba(40,24,8,.34) 0px, rgba(40,24,8,.12) " + (wf * 0.12) + "px," +
+      " rgba(255,246,224,.30) " + (wf * 0.45) + "px, rgba(40,24,8,.10) " + wf + "px)," +
+      " linear-gradient(#e9d6ad, #e9d6ad)";
+    // The shadow that the lifted page casts on the page under it.
+    var reach = 24 + 90 * Math.sin(Math.PI * Math.min(1, p * 1.2));
+    var dark = (0.5 * (1 - e) + 0.15).toFixed(3);
+    f.cast.inner.style.background = "linear-gradient(90deg, rgba(20,12,4," + dark + ") 0px," +
+      " rgba(20,12,4,0) " + reach + "px)";
+    f.flapWrap.style.opacity = p > 0.9 ? ((1 - p) / 0.1).toFixed(3) : "1";
+  }
+
+  // Forward: the current page folds over to the left and shows the target
+  // under it. Back: the target page unfolds from the left over the current one.
   function go(to) {
     to = Math.max(0, Math.min(leaves.length - 1, to));
     if (to === cur || busy) return;
@@ -774,31 +746,36 @@ const PAPER_SCRIPT = `
     var top = fwd ? leaves[cur] : leaves[to];
     var under = fwd ? leaves[to] : leaves[cur];
     under.className = "page-leaf under";
-    top.className = "page-leaf";
-    var c = curl(top);
-    stack.append(c.root);
-    var shade = el("div", "turn-shade");
-    under.firstChild.append(shade);
-    var dur = Math.min(1600, 1000 + stack.clientWidth / 3);
+    top.className = "page-leaf turning";
+    var f = {
+      W: stack.clientWidth,
+      H: stack.clientHeight,
+      top: top,
+      flap: onFold("fold-flap", "l"),
+      cast: onFold("fold-cast", "r"),
+      flapWrap: el("div", "fold-wrap")
+    };
+    f.flapWrap.append(f.flap.box);
+    stack.append(f.cast.box, f.flapWrap);
+    var dur = Math.min(1300, 850 + stack.clientWidth / 4);
     var start = 0;
     cur = to;
     update();
     function frame(now) {
       if (!start) start = now;
       var t = Math.min(1, (now - start) / dur);
-      var p = fwd ? t : 1 - t;
-      bend(c, p);
-      shade.style.opacity = (0.85 * (1 - smooth(p))).toFixed(3);
+      drawFold(f, fwd ? t : 1 - t);
       if (t < 1) {
         requestAnimationFrame(frame);
         return;
       }
-      c.root.remove();
-      shade.remove();
+      f.cast.box.remove();
+      f.flapWrap.remove();
+      top.style.clipPath = "";
       show(cur);
       busy = false;
     }
-    bend(c, fwd ? 0 : 1);
+    drawFold(f, fwd ? 0 : 1);
     requestAnimationFrame(frame);
   }
 
@@ -866,6 +843,12 @@ const PAPER_SCRIPT = `
   toggle.addEventListener("click", function () {
     setPanel(!panel.classList.contains("open"));
   });
+  // Capture phase, so the panel closes even when a page handler stops the event.
+  document.addEventListener("pointerdown", function (ev) {
+    if (!panel.classList.contains("open")) return;
+    if (panel.contains(ev.target) || toggle.contains(ev.target)) return;
+    setPanel(false);
+  }, true);
   panel.querySelector(".fp-close").addEventListener("click", function () {
     setPanel(false);
     toggle.focus();
@@ -886,13 +869,6 @@ const PAPER_SCRIPT = `
   prev.addEventListener("click", function () { go(cur - 1); });
   first.addEventListener("click", function () { go(0); });
   next.addEventListener("click", function () { go(cur + 1); });
-  jumps.forEach(function (b) {
-    b.addEventListener("click", function () {
-      for (var i = 0; i < leaves.length; i++) {
-        if (leaves[i].dataset.section === b.dataset.jump) { go(i); return; }
-      }
-    });
-  });
 
   // A horizontal swipe or drag turns a page. It does not also open a story.
   var sx = null;
@@ -1251,10 +1227,20 @@ function mtMark(r: EventRow): string {
   return r.title_en_source === "mt" ? ' <span class="mt">(MT)</span>' : "";
 }
 
-function kicker(r: EventRow): string {
+type Status = "on" | "soon";
+
+function statusTag(r: EventRow, status: Status): string {
+  if (status === "on") return '<span class="tag on">On now</span>';
+  const opens = r.start_date ? `Opens ${shortDate(r.start_date).replace(/ \d{4}$/, "")}` : "Soon";
+  return `<span class="tag soon">${e(opens)}</span>`;
+}
+
+function kicker(r: EventRow, status?: Status): string {
   const category = categoryEn(r.category_ja) ?? r.category_ja;
   const parts = [category, areasLabel(r.areas_ja)].filter(Boolean) as string[];
-  return parts.length ? `<div class="kicker">${parts.map(e).join(" · ")}</div>` : "";
+  const tag = status ? statusTag(r, status) : "";
+  if (!tag && !parts.length) return "";
+  return `<div class="kicker">${tag}${parts.map(e).join(" · ")}</div>`;
 }
 
 function dateWords(start: string | null, end: string | null): string {
@@ -1283,7 +1269,7 @@ export function blurb(r: EventRow): string {
   return parts.join(" ");
 }
 
-function rubric(r: EventRow): string {
+function rubric(r: EventRow, status: Status): string {
   const titleEn = r.title_en ? `${e(r.title_en)}${mtMark(r)}` : e(r.title_ja);
   const venue = r.venue_en ?? r.venue_ja;
   const price = priceLabel(r);
@@ -1300,12 +1286,12 @@ function rubric(r: EventRow): string {
   const cls = own ? (text.length > 220 ? "lede long" : "lede") : "lede auto";
   const lede = `<p class="${cls}">${e(text)}</p>`;
   const data = `data-cat="${e(r.category_ja ?? "")}" data-areas="${e(r.areas_ja ?? "")}"
-data-free="${r.is_free === 1 ? 1 : 0}"`;
+data-free="${r.is_free === 1 ? 1 : 0}" data-status="${status}"`;
   return `<a class="rubric" href="/event/${r.event_id}" data-event="${r.event_id}" ${data}>
 <div class="r-in">
 ${plate}
 <div class="r-text">
-${kicker(r)}
+${kicker(r, status)}
 <h3 class="headline">${titleEn}</h3>
 ${r.title_en ? `<p class="deck" lang="ja">${e(r.title_ja)}</p>` : ""}
 <p class="byline">${byline}</p>
@@ -1389,14 +1375,17 @@ function issueNumber(iso: string): number {
 
 // Without JS this is the page layout. With JS the paging script moves the
 // rubrics into pages and removes this element.
-function section(letter: string, title: string, note: string, rows: EventRow[]): string {
+function section(
+  title: string,
+  note: string,
+  rows: [EventRow, Status][],
+): string {
   const rubrics = rows.length
-    ? `<div class="pool-grid">\n${rows.map(rubric).join("\n")}\n</div>`
+    ? `<div class="pool-grid">\n${rows.map(([r, s]) => rubric(r, s)).join("\n")}\n</div>`
     : '<p class="empty">No notices in this edition.</p>';
-  return `<section class="pool" data-section="${letter}" data-title="${e(title)}"
+  return `<section class="pool" data-title="${e(title)}"
 data-note="${e(note)}">
-<h2 class="section-head"><span class="tab">Section ${letter}</span>
-<span class="title">${e(title)}</span><span class="count">${e(note)}</span></h2>
+<h2 class="section-head"><span class="title">${e(title)}</span><span class="count">${e(note)}</span></h2>
 ${rubrics}
 </section>`;
 }
@@ -1422,8 +1411,6 @@ function pager(today: string): string {
 <span class="where" aria-live="polite"></span>
 <button type="button" class="ghost filter-toggle" aria-expanded="false"
 aria-controls="filter-panel">Filter</button>
-<span class="jumps"><button type="button" data-jump="A">A · Opening soon</button>
-<button type="button" data-jump="B">B · On now</button></span>
 <button type="button" class="turn next" aria-label="Next page">Next ▶</button>
 <div class="filter-panel" id="filter-panel" role="region" aria-label="Filter events">
 <div class="fp-head"><b>Find in this edition</b>
@@ -1603,15 +1590,22 @@ export function renderHome(
   const masthead = `<header class="masthead">
 <div class="mh-tags"><span>All the events from Kyoto</span><span class="orn">❦</span>
 <span>The city's own event paper</span></div>
-<h1 class="mh-title"><span class="mh-word">The Kyoto</span>${EMBLEM}<span class="mh-word">Event Gazette</span></h1>
+<h1 class="mh-title"><span class="mh-word">Kyoto</span>${EMBLEM}<span class="mh-word">Gazette</span></h1>
 <div class="dateline"><span class="opt">Printed in Kyoto</span><span class="opt2">${e(weekday(today))} edition</span>
 <span>${e(shortDate(today))}</span><span class="opt">Vol. ${vol}</span><span>No. ${issueNumber(
     today,
   )}</span><span class="opt">${e(syncLabel(lastSync))}</span><span>Price: free</span></div>
 </header>`;
+  // One list: events on now first, then the ones that open soon. A tag on
+  // each story tells which.
   const seen = new Set<number>();
-  const templates = [...soon, ...now]
-    .filter((r) => !seen.has(r.event_id) && seen.add(r.event_id))
+  const rows = [
+    ...now.map((r): [EventRow, Status] => [r, "on"]),
+    ...soon.map((r): [EventRow, Status] => [r, "soon"]),
+  ].filter(([r]) => !seen.has(r.event_id) && seen.add(r.event_id));
+  const note = `${now.length} on now · ${soon.length} opening in ${soonDays} days`;
+  const templates = rows
+    .map(([r]) => r)
     .map(
       (r) =>
         `<template id="ev-${r.event_id}" data-title="${e(r.title_en ?? r.title_ja)}">${spread(
@@ -1633,8 +1627,7 @@ ${templates}
 <script>${STORY_SCRIPT}</script>`;
   const body = `<script>document.documentElement.classList.add("js")</script>
 ${masthead}
-${section("A", "Opening soon", `next ${soonDays} days · ${soon.length}`, soon)}
-${section("B", "On now", `${now.length} running`, now)}
+${section("On now & opening soon", note, rows)}
 ${pager(today)}`;
   return page("Kyoto events", body, viewer, reader, "home");
 }
