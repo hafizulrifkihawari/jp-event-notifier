@@ -16,10 +16,16 @@ export function weekdayJst(now: Date = new Date()): number {
   return new Date(now.getTime() + JST_OFFSET_MS).getUTCDay();
 }
 
+// "2026-12-19" -> "19/12". The year is left out to keep it short.
+function dayMonth(iso: string): string {
+  const m = /^\d{4}-(\d{2})-(\d{2})$/.exec(iso);
+  return m ? `${m[2]}/${m[1]}` : iso;
+}
+
 export function formatRange(start: string | null, end: string | null): string {
   if (!start) return "Dates: see source";
-  if (!end || end === start) return start;
-  return `${start} → ${end}`;
+  if (!end || end === start) return dayMonth(start);
+  return `${dayMonth(start)}-${dayMonth(end)}`;
 }
 
 function dayNumber(iso: string | null): number | null {
