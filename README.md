@@ -2,6 +2,8 @@
 
 A Cloudflare Worker that collects Kyoto events, translates them to English, and sends new events to Telegram and Discord. It also serves a small website with accounts. It runs on Cloudflare's free plan.
 
+**Live site:** [kyoto-event-notifier.psi-pocket.workers.dev](https://kyoto-event-notifier.psi-pocket.workers.dev) (the *Kyoto Gazette*)
+
 > **Kyoto only.** At this time, the tool supports only Kyoto. The source is the official Kyoto City tourism site ([ja.kyoto.travel](https://ja.kyoto.travel/event/) and [kyoto.travel](https://kyoto.travel/en/events/)). Other cities need their own scraper in `src/scrape/`.
 
 ## What it does
@@ -11,7 +13,7 @@ A Cloudflare Worker that collects Kyoto events, translates them to English, and 
 - Every day at 08:00 JST, it sends the new events to Telegram and Discord. Telegram gets each new event as a photo with a caption. Discord gets one card (embed) with a thumbnail for each event.
 - On Monday, it also sends "Starting this week" and "Last chance" digests.
 - The website has these pages:
-  - `/` shows events starting in the next 14 days and events on now, each with a thumbnail. You can filter by area, category, and free events.
+  - `/` shows events on now and events starting in the next 14 days in one list, as the pages of a newspaper. A tag on each event tells whether it is on now or when it opens. You can filter by text, area, category, and free events.
   - `/event/<id>` shows a large image, and the English and Japanese text side by side.
   - `/api/events.json` returns the same data as JSON.
 - Users can register on the website. The Telegram bot confirms each account and resets passwords (see [Accounts](#accounts)).
